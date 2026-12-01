@@ -7,6 +7,19 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
 
 ## [Unreleased]
 
+### Changed
+
+- **cljw builds with Zig 0.17.1, and only 0.17.1.** `minimum_zig_version`,
+  CI, release, flake and the documentation move from 0.16.0. The source
+  follows 0.17's standard library: `std.lang` for `std.builtin`,
+  `@backingInt` / `@fromBackingInt` for the enum builtins, `@splat` for array
+  repetition, `std.heap.BufferFirstAllocator` for `stackFallback`, and the
+  `field_names` form of `@typeInfo`. zlinter moves to its `0.17.x` branch.
+- **zwasm is pinned to the upstream tag v2.12.1** (from the BuddhiLW fork at
+  787bf6c9), which needs Zig 0.17.1.
+- **A Ring handler sees `:request-method :query`** for an HTTP QUERY request,
+  a method 0.17's `std.http` parses and 0.16's did not.
+
 ## [1.15.8] - 2026-11-11
 
 ### Added

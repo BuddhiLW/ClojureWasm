@@ -1,6 +1,6 @@
 # ClojureWasm
 
-A Clojure runtime written in Zig 0.16.0. Binary and package name: `cljw`.
+A Clojure runtime written in Zig 0.17.1. Binary and package name: `cljw`.
 
 > Loaded on every turn, so it holds only what is true on every turn:
 > invariants, identity, the priority chain, and ids. Procedure lives in

@@ -8,7 +8,7 @@
 # size floor). Cold start is a secondary, machine-dependent figure.
 #
 # Usage:  bash bench/release_metrics.sh
-# Needs:  Zig 0.16 on PATH (direnv / nix develop); optionally `hyperfine`.
+# Needs:  Zig 0.17.1 on PATH (direnv / nix develop); optionally `hyperfine`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source "$(dirname "$0")/../scripts/lib_build_lock.sh"
