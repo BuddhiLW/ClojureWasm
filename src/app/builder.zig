@@ -326,7 +326,7 @@ pub fn buildMainEnvelope(
     // itself) in post-order; the require itself is build-only (its chunk is not
     // embedded — the closure chunks define <ns>, and the run-side synthMainNs
     // re-requires idempotently).
-    const req_src = try std.fmt.allocPrint(arena, "(clojure.core/require (quote [{s}]))", .{ns});
+    const req_src = try arena.print("(clojure.core/require (quote [{s}]))", .{ns});
     var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     var reader = Reader.init(arena, req_src);
     const form = (try reader.read()) orelse return error.EmptyRequireForm;

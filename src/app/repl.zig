@@ -192,7 +192,7 @@ fn runInteractive(
             return;
         }
 
-        const label = try std.fmt.allocPrint(arena, "<repl:{d}>", .{line_no + 1});
+        const label = try arena.print("<repl:{d}>", .{line_no + 1});
         // `line` is a slice into the editor's internal buffer; dupe into the
         // arena so the per-form ctx outlives the next readInput.
         const line_owned = try arena.dupe(u8, line);
@@ -257,7 +257,7 @@ fn runPiped(
             return;
         }
 
-        const label = try std.fmt.allocPrint(arena, "<repl:{d}>", .{line_no + 1});
+        const label = try arena.print("<repl:{d}>", .{line_no + 1});
         const line_owned = try arena.dupe(u8, line);
 
         var sink = TermSink{ .stdout = stdout, .stderr = stderr };

@@ -341,10 +341,10 @@ fn parseText(p: *const engine.Program, text: []const u8, loc: SourceLocation) !e
         const detail = switch (e) {
             error.OutOfMemory => return error.OutOfMemory,
             error.Parse => switch (failure) {
-                .index => |i| std.fmt.bufPrint(&db, " at index {d}", .{i}) catch unreachable,
-                .unparsed => |i| std.fmt.bufPrint(&db, ", unparsed text found at index {d}", .{i}) catch unreachable,
+                .index => |i| std.mem.print(&db, " at index {d}", .{i}) catch unreachable,
+                .unparsed => |i| std.mem.print(&db, ", unparsed text found at index {d}", .{i}) catch unreachable,
             },
-            error.DateTime => std.fmt.bufPrint(&db, ": {s}", .{diag.msg()}) catch db[0..],
+            error.DateTime => std.mem.print(&db, ": {s}", .{diag.msg()}) catch db[0..],
         };
         return raiseUnparseable(text, detail, loc);
     };

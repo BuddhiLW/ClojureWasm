@@ -621,7 +621,7 @@ pub const Runtime = struct {
     pub fn gensym(self: *Runtime, arena: std.mem.Allocator, prefix: []const u8) ![]const u8 {
         const n = self.gensym_counter;
         self.gensym_counter += 1;
-        return std.fmt.allocPrint(arena, "{s}__{d}__auto__", .{ prefix, n });
+        return arena.print("{s}__{d}__auto__", .{ prefix, n });
     }
 
     /// Mint an anonymous-fn name `fn__<n>` — clj's `fn__<id>` shape (no
@@ -632,7 +632,7 @@ pub const Runtime = struct {
     pub fn gensymFn(self: *Runtime, arena: std.mem.Allocator) ![]const u8 {
         const n = self.fn_name_counter;
         self.fn_name_counter += 1;
-        return std.fmt.allocPrint(arena, "fn__{d}", .{n});
+        return arena.print("fn__{d}", .{n});
     }
 
     /// Production initializer. `io` typically comes from

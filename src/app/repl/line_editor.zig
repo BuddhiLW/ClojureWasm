@@ -665,7 +665,7 @@ pub const LineEditor = struct {
         // through the project's published process env (`init.environ_map`,
         // published by the CLI at startup), borrowed — dup into history_path.
         const home = process_env.get("HOME") orelse return;
-        self.history_path = std.fmt.allocPrint(self.allocator, "{s}/.cljw_history", .{home}) catch null;
+        self.history_path = self.allocator.print("{s}/.cljw_history", .{home}) catch null;
     }
 
     fn loadHistory(self: *LineEditor) void {

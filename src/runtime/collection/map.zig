@@ -35,7 +35,6 @@ const std = @import("std");
 const value_mod = @import("../value/value.zig");
 const Value = value_mod.Value;
 const HeapHeader = value_mod.HeapHeader;
-const HeapTag = value_mod.HeapTag;
 const Runtime = @import("../runtime.zig").Runtime;
 const tag_ops = @import("../gc/tag_ops.zig");
 const gc_heap_mod = @import("../gc/gc_heap.zig");
@@ -1584,7 +1583,7 @@ test "HAMT round-trip: string keys hash by bytes (D-151) through the trie" {
     var i: usize = 0;
     var buf: [16]u8 = undefined;
     while (i < 30) : (i += 1) {
-        const s = try std.fmt.bufPrint(&buf, "key{d}", .{i});
+        const s = try std.mem.print(&buf, "key{d}", .{i});
         const ks = try string_mod.alloc(&fix.rt, s);
         m = try assoc(&fix.rt, m, ks, Value.initInteger(@intCast(i)));
     }

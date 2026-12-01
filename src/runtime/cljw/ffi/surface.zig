@@ -175,7 +175,7 @@ fn typeOf(rt: *Runtime, callee: Callee, callee_v: Value, v: Value) !abi.Type {
         const kw = keyword_mod.asKeyword(v);
         if (kw.ns == null) if (abi.Type.fromName(kw.name)) |t| return t;
         var buf: [96]u8 = undefined;
-        return failSignature(rt, callee, callee_v, std.fmt.bufPrint(&buf, "unknown type :{s}", .{kw.name}) catch "unknown type");
+        return failSignature(rt, callee, callee_v, std.mem.print(&buf, "unknown type :{s}", .{kw.name}) catch "unknown type");
     }
     return failSignature(rt, callee, callee_v, "a type must be a keyword");
 }

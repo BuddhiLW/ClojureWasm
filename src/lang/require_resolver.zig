@@ -77,7 +77,7 @@ pub fn filesystemResolver(rt: *Runtime, ns_name: []const u8) anyerror!?ResolvedS
     const exts = search_exts;
     for (rt.load_paths) |dir| {
         for (exts) |ext| {
-            const path = try std.fmt.allocPrint(arena, "{s}/{s}{s}", .{ dir, rel, ext });
+            const path = try arena.print("{s}/{s}{s}", .{ dir, rel, ext });
             const src = file_io.readAll(rt.io, arena, path) catch |err| switch (err) {
                 // Not at this dir/ext — keep searching.
                 error.FileNotFound, error.NotDir, error.BadPathName => continue,

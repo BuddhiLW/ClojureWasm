@@ -70,7 +70,7 @@ pub const Symbol = struct {
     /// Format as `ns/name` or `name`. No leading colon (that is
     /// Keyword's discipline). Returns a slice of `buf`.
     pub fn formatQualified(self: *const Symbol, buf: []u8) []const u8 {
-        return std.fmt.bufPrint(buf, "{s}{s}{s}", .{
+        return std.mem.print(buf, "{s}{s}{s}", .{
             if (self.ns) |n| n else "",
             if (self.ns != null) "/" else "",
             self.name,

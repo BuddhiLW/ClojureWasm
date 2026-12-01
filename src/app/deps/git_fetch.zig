@@ -34,7 +34,7 @@ pub fn ensureCached(
     const base = cache_base orelse return fail(coord, "no $CLJW_HOME or $HOME for the git cache");
     const repo = repoName(url);
     const cwd = std.Io.Dir.cwd();
-    const dir = try std.fmt.allocPrint(allocator, "{s}/gitlibs/{s}/{s}", .{ base, repo, sha });
+    const dir = try allocator.print("{s}/gitlibs/{s}/{s}", .{ base, repo, sha });
 
     // Cache hit — the sha dir already exists.
     if (cwd.access(io, dir, .{})) |_| {
@@ -43,9 +43,9 @@ pub fn ensureCached(
         // Cache miss → clone below.
     }
 
-    const parent = try std.fmt.allocPrint(allocator, "{s}/gitlibs/{s}", .{ base, repo });
+    const parent = try allocator.print("{s}/gitlibs/{s}", .{ base, repo });
     cwd.createDirPath(io, parent) catch |e| return fail(coord, @errorName(e));
-    const tmp = try std.fmt.allocPrint(allocator, "{s}.tmp", .{dir});
+    const tmp = try allocator.print("{s}.tmp", .{dir});
     cwd.deleteTree(io, tmp) catch {}; // clear a stale interrupted clone
 
     try runGit(io, allocator, coord, &.{ "git", "clone", "--quiet", url, tmp });

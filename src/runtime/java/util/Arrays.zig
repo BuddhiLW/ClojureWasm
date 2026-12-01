@@ -25,7 +25,6 @@ const SourceLocation = @import("../../error/info.zig").SourceLocation;
 const error_catalog = @import("../../error/catalog.zig");
 const java_array = @import("../../collection/java_array.zig");
 const array_list_surface = @import("ArrayList.zig");
-const vector_mod = @import("../../collection/vector.zig");
 const equal = @import("../../equal.zig");
 const compare_mod = @import("../../compare.zig");
 const print_mod = @import("../../print.zig");

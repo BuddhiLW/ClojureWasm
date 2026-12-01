@@ -1326,7 +1326,7 @@ test "diff: op_ctor_call name index survives >255 constants (D-233)" {
     var i: usize = 0;
     while (i < 270) : (i += 1) {
         var nb: [8]u8 = undefined;
-        try buf.appendSlice(testing.allocator, try std.fmt.bufPrint(&nb, "{d} ", .{i}));
+        try buf.appendSlice(testing.allocator, try std.mem.print(&nb, "{d} ", .{i}));
     }
     try buf.appendSlice(testing.allocator, "(.-x (Tb. 7)))");
     try f.check(buf.items, 7);

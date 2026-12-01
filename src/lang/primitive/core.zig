@@ -36,7 +36,6 @@ const charset_mod = @import("../../runtime/charset.zig");
 const writer_value_mod = @import("../../runtime/writer_value.zig");
 const text_io = @import("../../runtime/io/text_io.zig");
 const td_mod = @import("../../runtime/type_descriptor.zig");
-const interface_membership = @import("../../runtime/interface_membership.zig");
 const protocol_mod = @import("../../runtime/protocol.zig");
 const class_name = @import("../../runtime/class_name.zig");
 const driver = @import("../../eval/driver.zig");
@@ -942,7 +941,7 @@ pub fn strFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
     // (isInt() is the immediate-int discriminator). [refs: O-042]
     if (args.len == 1 and args[0].isInt()) {
         var dbuf: [24]u8 = undefined;
-        const s = std.fmt.bufPrint(&dbuf, "{d}", .{args[0].asInteger()}) catch unreachable;
+        const s = std.mem.print(&dbuf, "{d}", .{args[0].asInteger()}) catch unreachable;
         return try string_mod.alloc(rt, s);
     }
     // PERF: when every arg is a string / immediate integer / nil, render into
@@ -961,7 +960,7 @@ pub fn strFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
                 len += s.len;
             } else if (arg.isInt()) {
                 if (sbuf.len - len < 24) break :simple;
-                const s = std.fmt.bufPrint(sbuf[len..], "{d}", .{arg.asInteger()}) catch unreachable;
+                const s = std.mem.print(sbuf[len..], "{d}", .{arg.asInteger()}) catch unreachable;
                 len += s.len;
             } else if (arg.tag() != .nil) break :simple;
         }
@@ -1396,7 +1395,7 @@ fn writeDecimal(tw: *std.Io.Writer, n: i64, group: bool, plus: bool, space: bool
     // i64-MIN-safe magnitude via two's-complement negate on the bit pattern.
     const mag: u64 = if (neg) (~@as(u64, @bitCast(n)) +% 1) else @as(u64, @bitCast(n));
     var dbuf: [24]u8 = undefined;
-    const digits = std.fmt.bufPrint(&dbuf, "{d}", .{mag}) catch unreachable;
+    const digits = std.mem.print(&dbuf, "{d}", .{mag}) catch unreachable;
 
     if (neg) {
         try tw.writeByte(if (paren) '(' else '-');
@@ -1482,7 +1481,7 @@ fn writeScientific(w: *std.Io.Writer, f: f64, prec: usize, upper: bool) !void {
     const exp = parseSciExp(zig[epos + 1 ..]);
     try w.writeByte(if (exp < 0) '-' else '+');
     var ebuf: [16]u8 = undefined;
-    const edigits = std.fmt.bufPrint(&ebuf, "{d}", .{@abs(exp)}) catch unreachable;
+    const edigits = std.mem.print(&ebuf, "{d}", .{@abs(exp)}) catch unreachable;
     if (edigits.len < 2) try w.writeByte('0');
     try w.writeAll(edigits);
 }
@@ -1713,7 +1712,7 @@ pub fn gensymFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocatio
     }
     const n = rt.gensym_counter;
     rt.gensym_counter += 1;
-    const name = try std.fmt.allocPrint(rt.gc.infra, "{s}{d}", .{ prefix, n });
+    const name = try rt.gc.infra.print("{s}{d}", .{ prefix, n });
     defer rt.gc.infra.free(name);
     return symbol_mod.intern(rt, null, name);
 }
@@ -1854,7 +1853,7 @@ pub fn varSetFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocatio
         return error_catalog.raise(.type_arg_invalid, loc, .{ .fn_name = "var-set", .expected = "var", .actual = @tagName(args[0].tag()) });
     const v: *const env_mod.Var = args[0].decodePtr(*const env_mod.Var);
     if (!env_mod.setBinding(v, args[1])) {
-        const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ v.ns.name, v.name });
+        const full = try rt.gpa.print("{s}/{s}", .{ v.ns.name, v.name });
         defer rt.gpa.free(full);
         return error_catalog.raise(.var_set_not_bound, loc, .{ .@"var" = full });
     }
@@ -1906,7 +1905,7 @@ pub fn pushThreadBindingsFn(rt: *Runtime, env: *Env, args: []const Value, loc: S
             return error_catalog.raise(.type_arg_invalid, loc, .{ .fn_name = "push-thread-bindings", .expected = "var", .actual = @tagName(k.tag()) });
         const vp = k.decodePtr(*const env_mod.Var);
         if (!vp.flags.dynamic) {
-            const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ vp.ns.name, vp.name });
+            const full = try rt.gpa.print("{s}/{s}", .{ vp.ns.name, vp.name });
             defer rt.gpa.free(full);
             return error_catalog.raise(.binding_target_not_dynamic, loc, .{ .@"var" = full });
         }

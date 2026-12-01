@@ -96,9 +96,13 @@ pub fn build(b: *std.Build) void {
     var wasm_enabled = false;
     var zwasm_mod: ?*std.Build.Module = null;
     if (wasm) {
-        if (b.lazyDependency("zwasm", .{ .target = target, .optimize = optimize })) |zw| {
+        if (b.dependencyLazy("zwasm", .{ .target = target, .optimize = optimize })) |zw| {
             zwasm_mod = zw.module("zwasm");
             wasm_enabled = true;
+        } else |err| switch (err) {
+            // Not fetched yet: Zig fetches it after this configure pass and
+            // runs build.zig again, so this pass leaves wasm off.
+            error.LazyDependencyNeeded => {},
         }
     }
     build_options.addOption(bool, "wasm", wasm_enabled);
@@ -218,7 +222,10 @@ pub fn build(b: *std.Build) void {
         b.graph.zig_exe,
         "build",
         "--build-file",
-        "build-lint.zig",
+        // `./` is load-bearing: Zig 0.17.1 configures the default build.zig
+        // when --build-file names a bare basename, and this step then runs
+        // itself without end.
+        "./build-lint.zig",
         "lint",
     });
     lint_cmd.setCwd(b.path("."));

@@ -749,7 +749,7 @@ pub fn registerType(
         ns_dup = try rt.gpa.dupe(u8, dns);
         // clj's record type-hash = (hash 'ns.Name) — the qualified-name
         // symbol hasheq, precomputed once so hashing stays alloc-free.
-        const qualified = try std.fmt.allocPrint(rt.gpa, "{s}.{s}", .{ dns, name });
+        const qualified = try rt.gpa.print("{s}.{s}", .{ dns, name });
         defer rt.gpa.free(qualified);
         type_hash = hash_mod.hashCombine(hash_mod.hashUnencodedChars(qualified), 0);
     }
@@ -781,7 +781,7 @@ pub fn registerType(
     // so a record name a second namespace already used silently displaced the
     // first with nobody intending a redefinition.
     const key = if (defining_ns) |dns|
-        try std.fmt.allocPrint(rt.gpa, "{s}.{s}", .{ dns, name })
+        try rt.gpa.print("{s}.{s}", .{ dns, name })
     else
         try rt.gpa.dupe(u8, name);
     errdefer rt.gpa.free(key);

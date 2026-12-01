@@ -55,7 +55,6 @@ const list_mod = @import("../../runtime/collection/list.zig");
 const multimethod_mod = @import("../../runtime/multimethod.zig");
 const protocol_mod = @import("../../runtime/protocol.zig");
 const symbol_mod = @import("../../runtime/symbol.zig");
-const method_table = @import("../../runtime/dispatch/method_table.zig");
 const SourceLocation = error_mod.SourceLocation;
 const dispatch = @import("../../runtime/dispatch.zig");
 const meta_mod = @import("../../runtime/meta.zig");
@@ -560,7 +559,7 @@ fn evalSet(rt: *Runtime, env: *Env, locals: []Value, n: node_mod.SetNode) anyerr
     // touches a root. Standard config vars are thread-bound by the baseline
     // frame (bootstrap.installBaselineBindings), so set! on them works at top.
     if (!env_mod.setBinding(n.var_ptr, val)) {
-        const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ n.var_ptr.ns.name, n.var_ptr.name });
+        const full = try rt.gpa.print("{s}/{s}", .{ n.var_ptr.ns.name, n.var_ptr.name });
         defer rt.gpa.free(full);
         return error_catalog.raise(.var_set_not_bound, n.loc, .{ .@"var" = full });
     }
@@ -671,7 +670,7 @@ fn evalRequire(rt: *Runtime, env: *Env, n: node_mod.RequireNode) !Value {
         switch (outcome) {
             .installed => {},
             .private_blocked => {
-                const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ n.ns_name, refer_name });
+                const full = try rt.gpa.print("{s}/{s}", .{ n.ns_name, refer_name });
                 defer rt.gpa.free(full);
                 return error_catalog.raise(.private_access_error, n.loc, .{
                     .sym = full,
@@ -679,7 +678,7 @@ fn evalRequire(rt: *Runtime, env: *Env, n: node_mod.RequireNode) !Value {
                 });
             },
             .not_found => {
-                const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ n.ns_name, refer_name });
+                const full = try rt.gpa.print("{s}/{s}", .{ n.ns_name, refer_name });
                 defer rt.gpa.free(full);
                 return error_catalog.raise(.symbol_unresolved, n.loc, .{ .sym = full });
             },
@@ -1033,7 +1032,7 @@ fn evalBinding(rt: *Runtime, env: *Env, locals: []Value, n: node_mod.BindingNode
     for (n.pairs) |pair| {
         if (!pair.var_ptr.flags.dynamic) {
             var name_buf: [512]u8 = undefined;
-            const qualified = std.fmt.bufPrint(&name_buf, "{s}/{s}", .{ pair.var_ptr.ns.name, pair.var_ptr.name }) catch pair.var_ptr.name;
+            const qualified = std.mem.print(&name_buf, "{s}/{s}", .{ pair.var_ptr.ns.name, pair.var_ptr.name }) catch pair.var_ptr.name;
             return error_catalog.raise(.binding_target_not_dynamic, n.loc, .{ .@"var" = qualified });
         }
     }

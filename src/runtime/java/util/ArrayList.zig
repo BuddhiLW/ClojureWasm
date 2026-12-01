@@ -36,7 +36,6 @@ const vector_mod = @import("../../collection/vector.zig");
 const equal = @import("../../equal.zig");
 const mark_sweep = @import("../../gc/mark_sweep.zig");
 const gc_heap_mod = @import("../../gc/gc_heap.zig");
-const HeapHeader = @import("../../value/value.zig").HeapHeader;
 
 const ValueList = std.ArrayList(Value);
 

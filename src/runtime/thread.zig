@@ -124,7 +124,7 @@ pub fn make(rt: *Runtime, env: *Env, thunk: Value, name: ?[]const u8, descriptor
         try rt.gc.infra.dupe(u8, n)
     else blk: {
         const id = auto_name_counter.fetchAdd(1, .monotonic);
-        break :blk try std.fmt.allocPrint(rt.gc.infra, "Thread-{d}", .{id});
+        break :blk try rt.gc.infra.print("Thread-{d}", .{id});
     };
     errdefer rt.gc.infra.free(owned_name);
     const st = try rt.gc.infra.create(ThreadState);

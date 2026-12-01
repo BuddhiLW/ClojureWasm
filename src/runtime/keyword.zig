@@ -40,7 +40,7 @@ pub const Keyword = struct {
 
     /// Format as `:ns/name` or `:name`. Returns a slice of `buf`.
     pub fn formatQualified(self: *const Keyword, buf: []u8) []const u8 {
-        return std.fmt.bufPrint(buf, ":{s}{s}{s}", .{
+        return std.mem.print(buf, ":{s}{s}{s}", .{
             if (self.ns) |n| n else "",
             if (self.ns != null) "/" else "",
             self.name,

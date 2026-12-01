@@ -9,7 +9,6 @@
 //! The data map is the contract shared with clojurust's `clojure.rust.ffi`, so
 //! it is built here rather than through the error catalog, whose exceptions
 //! carry no ex-data. Kinds: :open :symbol :signature :arity :arg-type :closed.
-const std = @import("std");
 const Runtime = @import("../../runtime.zig").Runtime;
 const Value = @import("../../value/value.zig").Value;
 const string_mod = @import("../../collection/string.zig");
@@ -25,7 +24,7 @@ pub const Field = struct {
 
 /// Throw `(ex-info msg {:ffi/error kind ...fields})`.
 pub fn fail(rt: *Runtime, kind: []const u8, fields: []const Field, comptime fmt: []const u8, fmt_args: anytype) anyerror {
-    const msg = try std.fmt.allocPrint(rt.gpa, "ffi: " ++ fmt, fmt_args);
+    const msg = try rt.gpa.print("ffi: " ++ fmt, fmt_args);
     defer rt.gpa.free(msg);
     rt.gc.enterFabrication();
     defer rt.gc.exitFabrication();

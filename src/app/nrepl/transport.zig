@@ -178,7 +178,7 @@ test "Framer: larger-than-4KiB message decodes (the old rbuf ceiling)" {
     defer msg.deinit(testing.allocator);
     var len_buf: [16]u8 = undefined;
     try msg.appendSlice(testing.allocator, "d4:code");
-    try msg.appendSlice(testing.allocator, try std.fmt.bufPrint(&len_buf, "{d}:", .{big_len}));
+    try msg.appendSlice(testing.allocator, try std.mem.print(&len_buf, "{d}:", .{big_len}));
     try msg.appendNTimes(testing.allocator, 'x', big_len);
     try msg.appendSlice(testing.allocator, "2:op4:evale");
     // feed in 4096-byte slabs, as a socket would

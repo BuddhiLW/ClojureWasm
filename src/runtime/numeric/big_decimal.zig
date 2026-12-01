@@ -535,16 +535,18 @@ pub fn toFloat(v: Value) std.mem.Allocator.Error!f64 {
     const exp: i64 = -@as(i64, asScale(v));
     if (m.toConst().toInt(i128)) |small| {
         var buf: [64]u8 = undefined; // 40 digits + "e" + 11 exponent chars
-        const txt = std.fmt.bufPrint(&buf, "{d}e{d}", .{ small, exp }) catch unreachable;
+        const txt = std.mem.print(&buf, "{d}e{d}", .{ small, exp }) catch unreachable;
         return std.fmt.parseFloat(f64, txt) catch unreachable;
-    } else |_| {}
+    } else |_| {
+        // Wider than i128: take the digit-string path below.
+    }
     const gpa = m.allocator;
     const digits = m.toString(gpa, 10, .lower) catch |e| switch (e) {
         error.OutOfMemory => return error.OutOfMemory,
         error.InvalidBase => unreachable, // base 10
     };
     defer gpa.free(digits);
-    const txt = try std.fmt.allocPrint(gpa, "{s}e{d}", .{ digits, exp });
+    const txt = try gpa.print("{s}e{d}", .{ digits, exp });
     defer gpa.free(txt);
     return std.fmt.parseFloat(f64, txt) catch unreachable;
 }

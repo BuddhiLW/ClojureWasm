@@ -73,17 +73,6 @@ pub const Kind = enum(u8) {
             .double => f64,
         };
     }
-
-    /// The value a fresh slot holds (clj's per-type default).
-    fn default(k: Kind) Value {
-        return switch (k) {
-            .object => .nil_val,
-            .boolean => .false_val,
-            .char => Value.initChar(0),
-            .float, .double => Value.initFloat(0),
-            else => Value.initInteger(0),
-        };
-    }
 };
 
 const ALIGN = std.mem.Alignment.fromByteUnits(8);
@@ -216,7 +205,7 @@ pub fn peek(a: *const JavaArray, i: usize) ?Value {
 fn widenF32(f: f32) f64 {
     if (!std.math.isFinite(f)) return f;
     var buf: [64]u8 = undefined;
-    const s = std.fmt.bufPrint(&buf, "{e}", .{f}) catch return f;
+    const s = std.mem.print(&buf, "{e}", .{f}) catch return f;
     return std.fmt.parseFloat(f64, s) catch f;
 }
 

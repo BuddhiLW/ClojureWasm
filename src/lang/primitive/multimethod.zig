@@ -11,7 +11,6 @@ const std = @import("std");
 const value = @import("../../runtime/value/value.zig");
 const Value = value.Value;
 const HeapHeader = value.HeapHeader;
-const HeapTag = value.HeapTag;
 const Runtime = @import("../../runtime/runtime.zig").Runtime;
 const env_mod = @import("../../runtime/env.zig");
 const Env = env_mod.Env;

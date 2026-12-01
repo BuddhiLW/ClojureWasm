@@ -1155,7 +1155,7 @@ test "__defrecord! registers a TypeDescriptor with .kind = .defrecord" {
     {
         const dns = td.defining_ns orelse return error.TestUnexpectedResult;
         var kbuf: [256]u8 = undefined;
-        const key = try std.fmt.bufPrint(&kbuf, "{s}.{s}", .{ dns, "Point" });
+        const key = try std.mem.print(&kbuf, "{s}.{s}", .{ dns, "Point" });
         const by_key = fix.rt.types.get(key) orelse return error.TestUnexpectedResult;
         // Both indexes must name the SAME descriptor, or a bare reference and
         // a qualified one would disagree about what `Point` is.

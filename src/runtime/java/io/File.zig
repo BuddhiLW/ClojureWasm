@@ -209,11 +209,11 @@ fn getCanonicalPath(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLoc
     try error_catalog.checkArity("getCanonicalPath", args, 1, loc);
     const p = pathOf(args[0]);
     const abs = if (path.isAbsolutePosix(p))
-        try path.resolvePosix(rt.gpa, &.{p})
+        try path.resolveAllocPosix(rt.gpa, &.{p})
     else blk: {
         const cwd = try cwdAlloc(rt, loc);
         defer rt.gpa.free(cwd);
-        break :blk try path.resolvePosix(rt.gpa, &.{ cwd, p });
+        break :blk try path.resolveAllocPosix(rt.gpa, &.{ cwd, p });
     };
     defer rt.gpa.free(abs);
     return string_mod.alloc(rt, abs);
@@ -340,7 +340,7 @@ fn createTempFile(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocat
     const base: u64 = @intCast(clock.nanoTime(rt.io));
     var attempt: u64 = 0;
     while (attempt < 100) : (attempt += 1) {
-        const candidate = try std.fmt.allocPrint(rt.gpa, "{s}/{s}{d}{s}", .{ tmpdir, prefix, base + attempt, suffix });
+        const candidate = try rt.gpa.print("{s}/{s}{d}{s}", .{ tmpdir, prefix, base + attempt, suffix });
         defer rt.gpa.free(candidate);
         const j = try jailed(rt, candidate, "createTempFile", loc);
         defer if (j) |x| rt.gpa.free(x);

@@ -53,7 +53,6 @@
 const std = @import("std");
 const root_set = @import("../../runtime/gc/root_set.zig");
 const opcode_mod = @import("../backend/vm/opcode.zig");
-const Instruction = opcode_mod.Instruction;
 const WireInstr = opcode_mod.WireInstr;
 const Opcode = opcode_mod.Opcode;
 const BytecodeChunk = opcode_mod.BytecodeChunk;
@@ -490,7 +489,7 @@ fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!voi
             try writeU8(w, @backingInt(ValueTag.type_descriptor));
             if (ref.td_ptr.defining_ns) |dns| {
                 var kbuf: [512]u8 = undefined;
-                const key = std.fmt.bufPrint(&kbuf, "{s}.{s}", .{ dns, fqcn }) catch
+                const key = std.mem.print(&kbuf, "{s}.{s}", .{ dns, fqcn }) catch
                     return SerializeError.TypeDescriptorUnnamed;
                 try writeLenPrefixed(w, key);
             } else {

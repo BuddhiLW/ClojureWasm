@@ -199,7 +199,7 @@ fn rationalize(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation
         return error_catalog.raise(.type_arg_invalid, loc, .{ .fn_name = "rationalize", .expected = "a finite number", .actual = "NaN or Infinity" });
 
     var buf: [512]u8 = undefined;
-    const s = std.fmt.bufPrint(&buf, "{d}", .{f}) catch
+    const s = std.mem.print(&buf, "{d}", .{f}) catch
         return error_catalog.raise(.type_arg_invalid, loc, .{ .fn_name = "rationalize", .expected = "a float within decimal-render range", .actual = "out-of-range float" });
 
     // numerator digits = s with the '.' removed (sign retained); scale = the

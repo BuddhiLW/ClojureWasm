@@ -190,7 +190,7 @@ fn expandImport(
         const spec = unwrapQuote(raw_spec);
         switch (spec.data) {
             .symbol => |sy| {
-                const fqcn = if (sy.ns) |p| try std.fmt.allocPrint(arena, "{s}.{s}", .{ p, sy.name }) else sy.name;
+                const fqcn = if (sy.ns) |p| try arena.print("{s}.{s}", .{ p, sy.name }) else sy.name;
                 try items.append(arena, try importStarCall(arena, fqcn, loc));
             },
             // clj's import accepts the vector prefix spelling `[pkg Class …]`
@@ -202,7 +202,7 @@ fn expandImport(
                 for (inner[1..]) |ce| {
                     if (ce.data != .symbol)
                         return error_catalog.raise(.form_malformed, ce.location, .{ .name = "import class entry must be a symbol" });
-                    const fqcn = try std.fmt.allocPrint(arena, "{s}.{s}", .{ pkg, ce.data.symbol.name });
+                    const fqcn = try arena.print("{s}.{s}", .{ pkg, ce.data.symbol.name });
                     try items.append(arena, try importStarCall(arena, fqcn, loc));
                 }
             },
@@ -543,7 +543,7 @@ fn associativeDestructure(
                     const key_form: Form = if (std.mem.eql(u8, kn, "keys"))
                         .{ .data = .{ .keyword = .{ .ns = sym_ns, .name = nm, .auto_resolve = auto_res } }, .location = loc }
                     else if (std.mem.eql(u8, kn, "strs"))
-                        .{ .data = .{ .string = if (sym_ns) |ns_| try std.fmt.allocPrint(arena, "{s}/{s}", .{ ns_, nm }) else nm }, .location = loc }
+                        .{ .data = .{ .string = if (sym_ns) |ns_| try arena.print("{s}/{s}", .{ ns_, nm }) else nm }, .location = loc }
                     else
                         try makeCall(arena, "quote", &.{.{ .data = .{ .symbol = .{ .ns = sym_ns, .name = nm } }, .location = loc }}, loc);
                     try out.append(arena, local);

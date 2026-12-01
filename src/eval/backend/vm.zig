@@ -637,7 +637,7 @@ inline fn stepOnce(
             // set! requires a live thread binding (JVM Var.set parity) — it
             // raises rather than fall back to mutating the Var's root.
             if (!env_mod.setBinding(var_ptr, val)) {
-                const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ var_ptr.ns.name, var_ptr.name });
+                const full = try rt.gpa.print("{s}/{s}", .{ var_ptr.ns.name, var_ptr.name });
                 defer rt.gpa.free(full);
                 return error_catalog.raise(.var_set_not_bound, instr_loc, .{ .@"var" = full });
             }
@@ -1222,7 +1222,7 @@ inline fn stepOnce(
                     frame.bindings.deinit(rt.gpa);
                     rt.gpa.destroy(frame);
                     var name_buf: [512]u8 = undefined;
-                    const qualified = std.fmt.bufPrint(&name_buf, "{s}/{s}", .{ var_ptr.ns.name, var_ptr.name }) catch var_ptr.name;
+                    const qualified = std.mem.print(&name_buf, "{s}/{s}", .{ var_ptr.ns.name, var_ptr.name }) catch var_ptr.name;
                     // Carry the instruction's compiled loc so the caret
                     // renderer fires (tree_walk parity).
                     return error_catalog.raise(.binding_target_not_dynamic, instr_loc, .{ .@"var" = qualified });
@@ -1383,7 +1383,7 @@ inline fn stepOnce(
                 switch (outcome) {
                     .installed => {},
                     .private_blocked => {
-                        const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ spec.ns_name, refer_name });
+                        const full = try rt.gpa.print("{s}/{s}", .{ spec.ns_name, refer_name });
                         defer rt.gpa.free(full);
                         return error_catalog.raise(.private_access_error, instr_loc, .{
                             .sym = full,
@@ -1391,7 +1391,7 @@ inline fn stepOnce(
                         });
                     },
                     .not_found => {
-                        const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ spec.ns_name, refer_name });
+                        const full = try rt.gpa.print("{s}/{s}", .{ spec.ns_name, refer_name });
                         defer rt.gpa.free(full);
                         return error_catalog.raise(.symbol_unresolved, instr_loc, .{ .sym = full });
                     },

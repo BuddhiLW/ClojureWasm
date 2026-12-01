@@ -174,7 +174,7 @@ fn parseDeps(allocator: std.mem.Allocator, v: Form) ![]const Dep {
     var i: usize = 0;
     while (i + 1 < pairs.len) : (i += 2) {
         const lib = switch (pairs[i].data) {
-            .symbol => |s| if (s.ns) |ns| try std.fmt.allocPrint(allocator, "{s}/{s}", .{ ns, s.name }) else s.name,
+            .symbol => |s| if (s.ns) |ns| try allocator.print("{s}/{s}", .{ ns, s.name }) else s.name,
             else => continue,
         };
         try out.append(allocator, try parseDep(lib, pairs[i + 1]));
@@ -229,7 +229,7 @@ fn strOf(v: Form) ?[]const u8 {
 /// `:exec-fn foo.bar/run`. Errors out (caller defaults to null) for a non-symbol.
 fn symbolName(allocator: std.mem.Allocator, v: Form) ![]const u8 {
     return switch (v.data) {
-        .symbol => |s| if (s.ns) |ns| try std.fmt.allocPrint(allocator, "{s}/{s}", .{ ns, s.name }) else s.name,
+        .symbol => |s| if (s.ns) |ns| try allocator.print("{s}/{s}", .{ ns, s.name }) else s.name,
         else => error.NotASymbol,
     };
 }
