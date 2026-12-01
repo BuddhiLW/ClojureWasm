@@ -166,6 +166,6 @@ test "Atom alloc + current + in-place setCurrent preserves identity" {
     setCurrent(a, Value.initInteger(42));
     try testing.expectEqual(@as(i64, 42), current(a).asInteger());
     // identity unchanged after mutation (same Value bits).
-    try testing.expectEqual(@intFromEnum(a), @intFromEnum(a));
+    try testing.expectEqual(@backingInt(a), @backingInt(a));
     try testing.expect(!isAtom(Value.initInteger(0)));
 }

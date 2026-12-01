@@ -10,7 +10,7 @@
 //!
 //! The module exports the g2 64-slot `Tag` (heap entries 0..63 +
 //! immediates 64..69) and the `heapTagToTag` collapse to a single
-//! `@enumFromInt(@intFromEnum(.))` per `.dev/structure_plan.md`
+//! `@fromBackingInt(@backingInt(.))` per `.dev/structure_plan.md`
 //! (F-004 + D-029 decree) + ADR-0027 §5. `big_int` sits at Group D
 //! slot 0 (Tag value 48) per F-004; per-Tag dispatch lives in
 //! `tag_ops.zig`.
@@ -39,7 +39,7 @@ pub const Value = enum(u64) {
     /// High-level type tag returned by `tag()`. Heap entries (0..63) match
     /// `HeapTag` 1:1 by integer position per ADR-0027 §2; immediates (64..69)
     /// sit after. This ordering lets `heapTagToTag` collapse to
-    /// `@enumFromInt(@intFromEnum(.))` per simplify finding #8 + ROADMAP
+    /// `@fromBackingInt(@backingInt(.))` per simplify finding #8 + ROADMAP
     /// §9.7 row 5.2 text.
     pub const Tag = enum(u8) {
         // Group A (slots 0..15)
@@ -150,7 +150,7 @@ pub const Value = enum(u64) {
         std.debug.assert(addr & nb.NB_ADDR_ALIGN_MASK == 0);
         const shifted = addr >> nb.NB_ADDR_ALIGN_SHIFT;
         std.debug.assert(shifted <= nb.NB_ADDR_SHIFTED_MASK);
-        const type_val = @intFromEnum(ht);
+        const type_val = @backingInt(ht);
         const group = type_val / nb.NB_HEAP_GROUP_SIZE;
         const tag_base: u64 = switch (group) {
             0 => nb.NB_HEAP_TAG_A,
@@ -164,12 +164,12 @@ pub const Value = enum(u64) {
             else => unreachable,
         };
         const sub_type: u64 = type_val % nb.NB_HEAP_GROUP_SIZE;
-        return @enumFromInt(tag_base | (sub_type << nb.NB_HEAP_SUBTYPE_SHIFT) | shifted);
+        return @fromBackingInt(tag_base | (sub_type << nb.NB_HEAP_SUBTYPE_SHIFT) | shifted);
     }
 
     /// Extract the heap pointer from a heap-tagged Value.
     pub fn decodePtr(self: Value, comptime T: type) T {
-        const shifted = @intFromEnum(self) & nb.NB_ADDR_SHIFTED_MASK;
+        const shifted = @backingInt(self) & nb.NB_ADDR_SHIFTED_MASK;
         const addr: u64 = shifted << nb.NB_ADDR_ALIGN_SHIFT;
         return @ptrFromInt(@as(usize, @intCast(addr)));
     }
@@ -178,12 +178,12 @@ pub const Value = enum(u64) {
     /// simplify finding #8: Tag heap entries (0..63) are integer-aligned
     /// with HeapTag (0..63), so the mapping is a single `@enumFromInt`.
     fn heapTagToTag(ht_raw: u8) Tag {
-        return @enumFromInt(ht_raw);
+        return @fromBackingInt(ht_raw);
     }
 
     /// Classify this Value into a Tag by inspecting the upper 16 bits.
     pub fn tag(self: Value) Tag {
-        const bits = @intFromEnum(self);
+        const bits = @backingInt(self);
         const top16: u16 = @truncate(bits >> nb.NB_TAG_SHIFT);
         if (top16 < nb.NB_FLOAT_TAG_BOUNDARY) return .float;
         const sub: u8 = @truncate((bits >> nb.NB_HEAP_SUBTYPE_SHIFT) & nb.NB_HEAP_SUBTYPE_MASK);
@@ -224,7 +224,7 @@ pub const Value = enum(u64) {
             return initFloat(@floatFromInt(i));
         }
         const raw: u48 = @truncate(@as(u64, @bitCast(i)));
-        return @enumFromInt(nb.NB_INT_TAG | @as(u64, raw));
+        return @fromBackingInt(nb.NB_INT_TAG | @as(u64, raw));
     }
 
     /// Encode a float. NaN bit patterns whose top16 ≥ 0xFFF8 collide
@@ -232,26 +232,26 @@ pub const Value = enum(u64) {
     pub fn initFloat(f: f64) Value {
         const bits: u64 = @bitCast(f);
         if ((bits >> nb.NB_TAG_SHIFT) >= nb.NB_FLOAT_TAG_BOUNDARY) {
-            return @enumFromInt(nb.NB_CANONICAL_NAN);
+            return @fromBackingInt(nb.NB_CANONICAL_NAN);
         }
-        return @enumFromInt(bits);
+        return @fromBackingInt(bits);
     }
 
     pub fn initChar(c: u21) Value {
-        return @enumFromInt(nb.NB_CHAR_TAG | @as(u64, c));
+        return @fromBackingInt(nb.NB_CHAR_TAG | @as(u64, c));
     }
 
     /// Pack a 48-bit function pointer into a NaN-boxed Value.
     pub fn initBuiltinFn(fn_ptr: anytype) Value {
         const addr: u64 = @intFromPtr(fn_ptr);
         std.debug.assert(addr <= nb.NB_PAYLOAD_MASK);
-        return @enumFromInt(nb.NB_BUILTIN_FN_TAG | addr);
+        return @fromBackingInt(nb.NB_BUILTIN_FN_TAG | addr);
     }
 
     /// Extract the function pointer from a builtin_fn Value. Caller
     /// supplies the concrete pointer type via `FnPtr`.
     pub fn asBuiltinFn(self: Value, comptime FnPtr: type) FnPtr {
-        const raw = @intFromEnum(self) & nb.NB_PAYLOAD_MASK;
+        const raw = @backingInt(self) & nb.NB_PAYLOAD_MASK;
         return @ptrFromInt(@as(usize, @intCast(raw)));
     }
 
@@ -259,7 +259,7 @@ pub const Value = enum(u64) {
     /// the key for the builtin name reverse-index (D-327). Caller must already
     /// know `self.tag() == .builtin_fn`.
     pub fn builtinFnPayload(self: Value) usize {
-        return @intCast(@intFromEnum(self) & nb.NB_PAYLOAD_MASK);
+        return @intCast(@backingInt(self) & nb.NB_PAYLOAD_MASK);
     }
 
     pub fn isNil(self: Value) bool {
@@ -276,16 +276,16 @@ pub const Value = enum(u64) {
     }
 
     pub fn asInteger(self: Value) i48 {
-        const raw: u48 = @truncate(@intFromEnum(self));
+        const raw: u48 = @truncate(@backingInt(self));
         return @bitCast(raw);
     }
 
     pub fn asFloat(self: Value) f64 {
-        return @bitCast(@intFromEnum(self));
+        return @bitCast(@backingInt(self));
     }
 
     pub fn asChar(self: Value) u21 {
-        return @truncate(@intFromEnum(self));
+        return @truncate(@backingInt(self));
     }
 
     pub fn isInt(self: Value) bool {
@@ -326,7 +326,7 @@ pub const Value = enum(u64) {
     /// Value and the GC's mark queue. Immediates yield `null` so
     /// the queue stays leaf-clean.
     pub fn heapHeader(self: Value) ?*HeapHeader {
-        const bits = @intFromEnum(self);
+        const bits = @backingInt(self);
         const top16: u16 = @truncate(bits >> nb.NB_TAG_SHIFT);
         if (top16 < nb.NB_FLOAT_TAG_BOUNDARY) return null; // raw f64
         if (top16 >= nb.NB_TAG_INT) return null; // immediate band
@@ -340,7 +340,7 @@ pub const Value = enum(u64) {
         // is the single classifier every root walk shares (heap_tag.zig SSOT).
         // `Tag` and `HeapTag` are 1:1 by integer for slots 0..63; the immediate
         // band (64..69) is already returned above, so the cast is in range.
-        const ht: HeapTag = @enumFromInt(@intFromEnum(self.tag()));
+        const ht: HeapTag = @fromBackingInt(@backingInt(self.tag()));
         if (!heap_tag_mod.isGcManaged(ht)) return null;
         return self.decodePtr(*HeapHeader);
     }
@@ -427,7 +427,7 @@ test "NaN canonicalization" {
     const neg_nan: f64 = @bitCast(@as(u64, 0xFFF8_0000_0000_0001));
     const result = Value.initFloat(neg_nan);
     try testing.expect(result.tag() == .float);
-    try testing.expectEqual(canonical, @intFromEnum(result));
+    try testing.expectEqual(canonical, @backingInt(result));
 }
 
 test "char encoding round-trip" {
@@ -491,13 +491,13 @@ test "F-004 g2 64-slot layout: HeapTag and Tag are integer-aligned for heap entr
     // Per ADR-0027 §2 + simplify finding #8 collapse: heapTagToTag is now
     // a single @enumFromInt. This requires Tag heap entries (0..63) to
     // hold the same integer values as HeapTag (0..63).
-    try testing.expectEqual(@intFromEnum(HeapTag.string), @intFromEnum(Value.Tag.string));
-    try testing.expectEqual(@intFromEnum(HeapTag.range), @intFromEnum(Value.Tag.range));
-    try testing.expectEqual(@intFromEnum(HeapTag.map_entry), @intFromEnum(Value.Tag.map_entry));
-    try testing.expectEqual(@intFromEnum(HeapTag.typed_instance), @intFromEnum(Value.Tag.typed_instance));
-    try testing.expectEqual(@intFromEnum(HeapTag.big_int), @intFromEnum(Value.Tag.big_int));
-    try testing.expectEqual(@intFromEnum(HeapTag.wasm_funcref), @intFromEnum(Value.Tag.wasm_funcref));
-    try testing.expectEqual(@intFromEnum(HeapTag.tval), @intFromEnum(Value.Tag.tval));
+    try testing.expectEqual(@backingInt(HeapTag.string), @backingInt(Value.Tag.string));
+    try testing.expectEqual(@backingInt(HeapTag.range), @backingInt(Value.Tag.range));
+    try testing.expectEqual(@backingInt(HeapTag.map_entry), @backingInt(Value.Tag.map_entry));
+    try testing.expectEqual(@backingInt(HeapTag.typed_instance), @backingInt(Value.Tag.typed_instance));
+    try testing.expectEqual(@backingInt(HeapTag.big_int), @backingInt(Value.Tag.big_int));
+    try testing.expectEqual(@backingInt(HeapTag.wasm_funcref), @backingInt(Value.Tag.wasm_funcref));
+    try testing.expectEqual(@backingInt(HeapTag.tval), @backingInt(Value.Tag.tval));
 }
 
 test "F-004 day-1 Tag additions encode + decode through Group A" {
@@ -528,7 +528,7 @@ test "F-004 day-1 Tag additions encode + decode through Group A" {
 test "F-004 big_int slot rotation: now Group D slot 0 (value 48)" {
     // Per ADR-0027 §5 + the §9.7 row 5.2.b commit message, big_int
     // moves from g1 slot 29 to g2 slot 48 (Group D position 0).
-    try testing.expectEqual(@as(u8, 48), @intFromEnum(HeapTag.big_int));
+    try testing.expectEqual(@as(u8, 48), @backingInt(HeapTag.big_int));
 
     var obj: u64 align(8) = 0xCAFE_BABE;
     const v = Value.encodeHeapPtr(.big_int, &obj);

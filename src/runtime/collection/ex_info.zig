@@ -317,7 +317,7 @@ pub fn originTrace(val: Value) ?[]const StackFrame {
 
 /// Stamp the error phase on a materialized catalog error (ADR-0170 am1).
 pub fn setPhase(val: Value, phase: @import("../error/info.zig").Phase) void {
-    asExInfoMut(val).phase = @intFromEnum(phase);
+    asExInfoMut(val).phase = @backingInt(phase);
 }
 
 /// Stamp the LIVE call stack onto a trace-less exception at throw time
@@ -339,7 +339,7 @@ pub fn stampTraceIfAbsent(rt: *Runtime, val: Value, frames: []const StackFrame) 
 pub fn phaseOf(val: Value) ?@import("../error/info.zig").Phase {
     const raw = asExInfo(val).phase;
     if (raw == 255) return null;
-    return @enumFromInt(raw);
+    return @fromBackingInt(@intCast(raw));
 }
 
 // --- tests ---

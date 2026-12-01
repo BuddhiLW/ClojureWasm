@@ -144,7 +144,7 @@ fn collect(rt: *Runtime, args: []const Value, scratch: std.mem.Allocator, loc: S
 fn exitCode(term: std.process.Child.Term) i64 {
     return switch (term) {
         .exited => |code| code,
-        .signal, .stopped => |sig| 128 + @as(i64, @intFromEnum(sig)),
+        .signal, .stopped => |sig| 128 + @as(i64, @backingInt(sig)),
         .unknown => |code| code,
     };
 }

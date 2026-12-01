@@ -222,7 +222,7 @@ pub fn recognize(rt: *const Runtime, var_ptr: *const env_mod.Var) ?Opcode {
     for (rt.arith_vars, 0..) |cached, i| {
         const pv = cached orelse continue;
         if (@intFromPtr(pv) == @intFromPtr(var_ptr)) {
-            return toOpcode(@enumFromInt(i));
+            return toOpcode(@fromBackingInt(@intCast(i)));
         }
     }
     return null;
@@ -251,7 +251,7 @@ pub fn unaryCoreName(op: UnaryOp) []const u8 {
 pub fn recognizeUnary(rt: *const Runtime, var_ptr: *const env_mod.Var) ?UnaryOp {
     for (rt.unary_vars, 0..) |cached, i| {
         const pv = cached orelse continue;
-        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @enumFromInt(i);
+        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @fromBackingInt(@intCast(i));
     }
     return null;
 }
@@ -315,7 +315,7 @@ pub fn collOpcode(op: CollOp) Opcode {
 pub fn recognizeColl(rt: *const Runtime, var_ptr: *const env_mod.Var) ?CollOp {
     for (rt.coll_vars, 0..) |cached, i| {
         const pv = cached orelse continue;
-        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @enumFromInt(i);
+        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @fromBackingInt(@intCast(i));
     }
     return null;
 }

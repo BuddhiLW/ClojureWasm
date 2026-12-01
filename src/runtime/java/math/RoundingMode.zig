@@ -59,7 +59,7 @@ const static_fields = build: {
     for (&arr, 0..) |*sf, i| {
         sf.* = .{
             .name = host_enum.name(.rounding_mode, @intCast(i)),
-            .value = .{ .host_enum = .{ .enum_idx = @intFromEnum(host_enum.Idx.rounding_mode), .ordinal = @intCast(i) } },
+            .value = .{ .host_enum = .{ .enum_idx = @backingInt(host_enum.Idx.rounding_mode), .ordinal = @intCast(i) } },
         };
     }
     break :build arr;
@@ -80,5 +80,5 @@ var descriptor: type_descriptor.TypeDescriptor = .{
     .static_fields = &static_fields,
     .parent = null,
     .meta = .nil_val,
-    .host_enum_idx = @intFromEnum(host_enum.Idx.rounding_mode),
+    .host_enum_idx = @backingInt(host_enum.Idx.rounding_mode),
 };

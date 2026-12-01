@@ -262,7 +262,7 @@ test "internUnlocked returns the same pointer for repeats" {
 
     const a = try interner.internUnlocked(null, "bar");
     const b = try interner.internUnlocked(null, "bar");
-    try testing.expectEqual(@intFromEnum(a), @intFromEnum(b));
+    try testing.expectEqual(@backingInt(a), @backingInt(b));
 }
 
 test "qualified symbols are distinct from bare via internUnlocked" {
@@ -271,7 +271,7 @@ test "qualified symbols are distinct from bare via internUnlocked" {
 
     const bare = try interner.internUnlocked(null, "foo");
     const qualified = try interner.internUnlocked("ns", "foo");
-    try testing.expect(@intFromEnum(bare) != @intFromEnum(qualified));
+    try testing.expect(@backingInt(bare) != @backingInt(qualified));
 
     const s = asSymbol(qualified);
     try testing.expectEqualStrings("ns", s.ns.?);
@@ -315,7 +315,7 @@ test "HeapHeader carries the symbol tag" {
     defer interner.deinit();
 
     const sym = try interner.internUnlocked(null, "x");
-    try testing.expectEqual(@as(u8, @intFromEnum(HeapTag.symbol)), asSymbol(sym).header.tag);
+    try testing.expectEqual(@as(u8, @backingInt(HeapTag.symbol)), asSymbol(sym).header.tag);
 }
 
 // --- rt-aware tests ---
@@ -337,7 +337,7 @@ test "intern(rt, ...) is idempotent across calls" {
 
     const a = try intern(&fix.rt, null, "bar");
     const b = try intern(&fix.rt, null, "bar");
-    try testing.expectEqual(@intFromEnum(a), @intFromEnum(b));
+    try testing.expectEqual(@backingInt(a), @backingInt(b));
 }
 
 test "find(rt, ...) returns interned and null for missing" {
@@ -363,7 +363,7 @@ test "two Runtimes maintain independent symbol tables" {
 
     const s1 = try intern(&fix1.rt, null, "shared");
     const s2 = try intern(&fix2.rt, null, "shared");
-    try testing.expect(@intFromEnum(s1) != @intFromEnum(s2));
+    try testing.expect(@backingInt(s1) != @backingInt(s2));
 }
 
 test "symbol and keyword with same name are distinct Values" {
@@ -376,7 +376,7 @@ test "symbol and keyword with same name are distinct Values" {
 
     const sym = try intern(&fix.rt, null, "foo");
     const kw = try keyword.intern(&fix.rt, null, "foo");
-    try testing.expect(@intFromEnum(sym) != @intFromEnum(kw));
+    try testing.expect(@backingInt(sym) != @backingInt(kw));
     try testing.expect(sym.tag() == .symbol);
     try testing.expect(kw.tag() == .keyword);
 }

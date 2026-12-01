@@ -970,11 +970,11 @@ test "__class interns one boxed Value per descriptor (identity equality)" {
     try testing.expect(a.tag() == .type_descriptor);
     // Interning invariant: same native descriptor → bit-identical Value,
     // so the equality/hash identity fast path makes (= (class 5) (class 6)).
-    try testing.expectEqual(@intFromEnum(a), @intFromEnum(b));
+    try testing.expectEqual(@backingInt(a), @backingInt(b));
 
     // A different native tag is a different descriptor → different Value.
     const s = try classPrim(&fix.rt, &fix.env, &[_]Value{try string_mod.alloc(&fix.rt, "x")}, .{});
-    try testing.expect(@intFromEnum(a) != @intFromEnum(s));
+    try testing.expect(@backingInt(a) != @backingInt(s));
 }
 
 test "register installs the protocol primitives into the target ns" {
@@ -1053,7 +1053,7 @@ test "__extend-type! appends method_val rows + bumps protocol_generation" {
         if (td.protocol_impls.len > 0) fix.rt.gc.infra.free(td.protocol_impls);
     }
 
-    try testing.expectEqual(@intFromEnum(td_ref), @intFromEnum(result));
+    try testing.expectEqual(@backingInt(td_ref), @backingInt(result));
     // Two bumps: the method-table write, then addProtocolImpl's membership
     // write (ADR-0206: the ProtocolFn cache must not memoise the state
     // between them).
@@ -1064,7 +1064,7 @@ test "__extend-type! appends method_val rows + bumps protocol_generation" {
     try testing.expectEqualStrings("P", td.protocol_impls[0]);
     try testing.expectEqualStrings("P", td.method_table[0].protocol_name);
     try testing.expectEqualStrings("m", td.method_table[0].method_name);
-    try testing.expectEqual(@intFromEnum(impl_fn), @intFromEnum(td.method_table[0].method_val));
+    try testing.expectEqual(@backingInt(impl_fn), @backingInt(td.method_table[0].method_val));
 }
 
 test "__extend-type! rejects a non-type_descriptor target" {

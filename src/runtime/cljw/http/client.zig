@@ -103,7 +103,7 @@ fn doRequest(rt: *Runtime, method: std.http.Method, args: []const Value, loc: So
     rt.gc.enterFabrication();
     defer rt.gc.exitFabrication();
     var result = map_mod.empty();
-    result = try map_mod.assoc(rt, result, try keyword_mod.intern(rt, null, "status"), Value.initInteger(@intFromEnum(res.status)));
+    result = try map_mod.assoc(rt, result, try keyword_mod.intern(rt, null, "status"), Value.initInteger(@backingInt(res.status)));
     result = try map_mod.assoc(rt, result, try keyword_mod.intern(rt, null, "body"), try string_mod.alloc(rt, body_buf.writer.buffered()));
     return result;
 }

@@ -502,13 +502,13 @@ var resource_descriptor: type_descriptor.TypeDescriptor = .{
 /// GC must RELOCATE state[0], not just mark [ref: .dev/gc_rooting.md §H].
 fn resourceTrace(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const ch: Value = @enumFromInt(state[0]);
+    const ch: Value = @fromBackingInt(state[0]);
     if (ch.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 
 /// Wrap an `own` handle as a GC-resource value rooting `component_handle`.
 fn makeResourceHandle(rt: *Runtime, component_handle: Value, handle: u32) anyerror!Value {
-    return host_instance.alloc(rt, &resource_descriptor, .{ @intFromEnum(component_handle), handle, 0, 0 });
+    return host_instance.alloc(rt, &resource_descriptor, .{ @backingInt(component_handle), handle, 0, 0 });
 }
 
 /// True iff `v` is a component resource wrapper.
@@ -537,7 +537,7 @@ fn rawResourceHandle(v: Value, owner: Value, loc: SourceLocation) anyerror!u32 {
     if (!isResourceHandle(v)) return error_catalog.raise(.wasm_resource_expected, loc, .{});
     const inst = host_instance.asHostInstance(v);
     if (inst.state[2] != 0) return error_catalog.raise(.wasm_resource_dropped, loc, .{});
-    if (inst.state[0] != @intFromEnum(owner)) return error_catalog.raise(.wasm_resource_foreign, loc, .{});
+    if (inst.state[0] != @backingInt(owner)) return error_catalog.raise(.wasm_resource_foreign, loc, .{});
     return @intCast(inst.state[1]);
 }
 
@@ -554,7 +554,7 @@ pub fn resourceDropFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceL
         return error_catalog.raise(.wasm_opts_invalid, loc, .{ .detail = "wasm/resource-drop expects a component resource handle" });
     const inst = host_instance.asHostInstance(args[0]);
     if (inst.state[2] != 0) return Value.nil_val; // already dropped — idempotent.
-    const comp_handle: Value = @enumFromInt(inst.state[0]);
+    const comp_handle: Value = @fromBackingInt(inst.state[0]);
     if (comp_handle.tag() != .host_instance or
         host_instance.asHostInstance(comp_handle).descriptor != &component_descriptor)
         return error_catalog.raise(.wasm_opts_invalid, loc, .{ .detail = "resource handle's owning component is not a loaded component" });
@@ -824,7 +824,7 @@ pub fn componentCallFn(rt: *Runtime, env: *Env, args: []const Value, loc: Source
     const comp_handle = if (isResourceHandle(args[0])) blk: {
         const inst = host_instance.asHostInstance(args[0]);
         if (inst.state[2] != 0) return error_catalog.raise(.wasm_resource_dropped, loc, .{});
-        break :blk @as(Value, @enumFromInt(inst.state[0]));
+        break :blk @as(Value, @fromBackingInt(inst.state[0]));
     } else args[0];
     if (comp_handle.tag() != .host_instance or
         host_instance.asHostInstance(comp_handle).descriptor != &component_descriptor)

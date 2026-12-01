@@ -232,10 +232,10 @@ fn keyEq(a: Value, b: Value) !bool {
 /// keyword. Powers the keyword fast path in `get` / `contains` (destructure /
 /// config-map lookups dominate map get). [refs: O-051]
 fn arrayMapKeywordSlot(am: *const ArrayMap, kw: Value) ?u32 {
-    const kb = @intFromEnum(kw);
+    const kb = @backingInt(kw);
     var i: u32 = 0;
     while (i < am.count) : (i += 1) {
-        if (@intFromEnum(am.entries()[2 * i]) == kb) return i;
+        if (@backingInt(am.entries()[2 * i]) == kb) return i;
     }
     return null;
 }
@@ -734,7 +734,7 @@ const BUCKET_MAX_PAIRS: u32 = 31;
 /// `.hash_collision_map_node`) — the child re-encode sites cannot hardcode
 /// the tag once buckets exist.
 fn nodeValue(n: *HamtMapNode) Value {
-    return Value.encodeHeapPtrRuntime(@enumFromInt(n.header.tag), n);
+    return Value.encodeHeapPtrRuntime(@fromBackingInt(n.header.tag), n);
 }
 
 /// Fresh 2-pair collision bucket (the shift-exhaustion replacement for
@@ -859,7 +859,7 @@ fn copyHamtNode(rt: *Runtime, node: *const HamtMapNode) !*HamtMapNode {
     const new = try rt.gc.alloc(HamtMapNode);
     new.* = .{
         // Preserve the source tag — a collision bucket copy stays a bucket.
-        .header = HeapHeader.init(@enumFromInt(node.header.tag)),
+        .header = HeapHeader.init(@fromBackingInt(node.header.tag)),
         .data_map = node.data_map,
         .node_map = node.node_map,
         .slots = node.slots,
@@ -1460,7 +1460,7 @@ test "dissoc absent key: returns original map (no copy)" {
 
     const m = try assoc(&fix.rt, empty(), Value.initInteger(1), Value.initInteger(100));
     const m2 = try dissoc(&fix.rt, m, Value.initInteger(99));
-    try testing.expectEqual(@intFromEnum(m), @intFromEnum(m2)); // identity
+    try testing.expectEqual(@backingInt(m), @backingInt(m2)); // identity
 }
 
 test "dissoc last entry collapses to empty singleton" {
@@ -1470,7 +1470,7 @@ test "dissoc last entry collapses to empty singleton" {
     const m1 = try assoc(&fix.rt, empty(), Value.initInteger(1), Value.initInteger(100));
     const m0 = try dissoc(&fix.rt, m1, Value.initInteger(1));
     try testing.expectEqual(@as(u32, 0), count(m0));
-    try testing.expectEqual(@intFromEnum(empty()), @intFromEnum(m0)); // back to EMPTY singleton
+    try testing.expectEqual(@backingInt(empty()), @backingInt(m0)); // back to EMPTY singleton
 }
 
 test "dissoc on nil: returns nil" {
@@ -1627,7 +1627,7 @@ test "HAMT dissoc: remove half of 60 keys, survivors intact, count tracks (no le
     // dissoc an absent key returns the same map unchanged
     const before = m;
     m = try dissoc(&fix.rt, m, Value.initInteger(9999));
-    try testing.expectEqual(@intFromEnum(before), @intFromEnum(m));
+    try testing.expectEqual(@backingInt(before), @backingInt(m));
     // keys/vals/seq materialise the right number of entries
     try testing.expectEqual(@as(u32, N / 2), list_mod.countOf(try keys(&fix.rt, m)));
     try testing.expectEqual(@as(u32, N / 2), list_mod.countOf(try vals(&fix.rt, m)));

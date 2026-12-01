@@ -48,7 +48,7 @@ const gc_heap_mod = @import("../../gc/gc_heap.zig");
 var tm_descriptor: ?*const type_descriptor.TypeDescriptor = null;
 
 fn mapOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 /// Print hook (D-468): a java.util.TreeMap prints by content like clj (`{:a 1}`,
 /// sorted) — its backing native sorted-map IS the printable Value.
@@ -57,14 +57,14 @@ fn printContent(rt: *Runtime, recv: Value) anyerror!Value {
     return mapOf(recv);
 }
 fn setMap(recv: Value, m: Value) void {
-    host_instance.setState(recv, 0, @intFromEnum(m));
+    host_instance.setState(recv, 0, @backingInt(m));
 }
 fn isTreeMap(v: Value) bool {
     return v.tag() == .host_instance and host_instance.asHostInstance(v).descriptor == tm_descriptor;
 }
 fn allocWith(rt: *Runtime, m: Value) !Value {
     const td = tm_descriptor orelse return error.NoVTable;
-    return host_instance.alloc(rt, td, .{ @intFromEnum(m), 0, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(m), 0, 0, 0 });
 }
 
 const SeedCtx = struct { rt: *Runtime, env: *Env, acc: *Value, loc: SourceLocation };
@@ -282,7 +282,7 @@ fn countImpl(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
 /// GC-ROOT: §H — a moving GC must RELOCATE state[0] [ref: .dev/gc_rooting.md §H].
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const m: Value = @enumFromInt(state[0]);
+    const m: Value = @fromBackingInt(state[0]);
     if (m.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 

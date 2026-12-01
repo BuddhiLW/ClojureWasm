@@ -98,7 +98,7 @@ pub fn compare(
 
     const equal = if (tw_value) |tw| blk: {
         const vm_v = vm_value catch break :blk false;
-        break :blk @intFromEnum(tw) == @intFromEnum(vm_v);
+        break :blk @backingInt(tw) == @backingInt(vm_v);
     } else |tw_err| blk: {
         _ = vm_value catch |vm_err| break :blk tw_err == vm_err;
         break :blk false;

@@ -766,7 +766,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(aop)] orelse
+                const pv = rt.arith_vars[@backingInt(aop)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -800,7 +800,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch op_get");
-                const pv = rt.coll_vars[@intFromEnum(intrinsic.CollOp.get)] orelse
+                const pv = rt.coll_vars[@backingInt(intrinsic.CollOp.get)] orelse
                     return raiseInternal("vm: op_get emitted without a cached Var");
                 const gv: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ coll, k };
@@ -830,7 +830,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch op_nth");
-                const pv = rt.coll_vars[@intFromEnum(intrinsic.CollOp.nth)] orelse
+                const pv = rt.coll_vars[@backingInt(intrinsic.CollOp.nth)] orelse
                     return raiseInternal("vm: op_nth emitted without a cached Var");
                 const nv: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const three = [3]Value{ coll, i_val, default };
@@ -860,7 +860,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch op_nth2");
-                const pv = rt.coll_vars[@intFromEnum(intrinsic.CollOp.nth)] orelse
+                const pv = rt.coll_vars[@backingInt(intrinsic.CollOp.nth)] orelse
                     return raiseInternal("vm: op_nth2 emitted without a cached Var");
                 const nv: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ coll, i_val };
@@ -886,7 +886,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch unary intrinsic");
-                const pv = rt.unary_vars[@intFromEnum(uop)] orelse
+                const pv = rt.unary_vars[@backingInt(uop)] orelse
                     return raiseInternal("vm: unary intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const one = [1]Value{a};
@@ -920,7 +920,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(aop)] orelse
+                const pv = rt.arith_vars[@backingInt(aop)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -951,7 +951,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(aop)] orelse
+                const pv = rt.arith_vars[@backingInt(aop)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -996,7 +996,7 @@ inline fn stepOnce(
             const cmp_result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(info.cmp)] orelse
+                const pv = rt.arith_vars[@backingInt(info.cmp)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -1617,7 +1617,7 @@ fn matchExceptionTypeKeyword(rt: *Runtime, kw_val: Value, thrown: Value) bool {
     const data_v = ex_info_mod.data(thrown);
     const type_kw = keyword_mod.intern(rt, null, "type") catch return false;
     const got = map_mod.get(data_v, type_kw) catch return false;
-    return @intFromEnum(got) == @intFromEnum(kw_val);
+    return @backingInt(got) == @backingInt(kw_val);
 }
 
 /// Publish this eval's live handler top so a nested eval borrows its window

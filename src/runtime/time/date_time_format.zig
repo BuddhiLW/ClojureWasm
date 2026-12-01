@@ -63,15 +63,15 @@ pub const Field = enum(u8) {
 
     /// The display name ("HourOfDay") every message and toString uses.
     pub fn display(self: Field) []const u8 {
-        return host_enum.toStringOf(.chrono_field, @intFromEnum(self));
+        return host_enum.toStringOf(.chrono_field, @backingInt(self));
     }
 
     pub fn isTimeBased(self: Field) bool {
-        return @intFromEnum(self) <= @intFromEnum(Field.ampm_of_day);
+        return @backingInt(self) <= @backingInt(Field.ampm_of_day);
     }
 
     pub fn isDateBased(self: Field) bool {
-        return @intFromEnum(self) >= @intFromEnum(Field.day_of_week) and @intFromEnum(self) <= @intFromEnum(Field.era);
+        return @backingInt(self) >= @backingInt(Field.day_of_week) and @backingInt(self) <= @backingInt(Field.era);
     }
 };
 
@@ -203,13 +203,13 @@ pub const FieldSet = struct {
     }
 
     pub fn get(self: *const FieldSet, f: Field) ?i64 {
-        return if (self.has(f)) self.vals[@intFromEnum(f)] else null;
+        return if (self.has(f)) self.vals[@backingInt(f)] else null;
     }
 
     /// Store, returning the previous value.
     pub fn put(self: *FieldSet, f: Field, v: i64) ?i64 {
         const old = self.get(f);
-        self.vals[@intFromEnum(f)] = v;
+        self.vals[@backingInt(f)] = v;
         self.mask |= bit(f);
         return old;
     }
@@ -225,7 +225,7 @@ pub const FieldSet = struct {
     }
 
     fn bit(f: Field) u32 {
-        return @as(u32, 1) << @intCast(@intFromEnum(f));
+        return @as(u32, 1) << @intCast(@backingInt(f));
     }
 };
 
@@ -1843,7 +1843,7 @@ pub const Parsed = struct {
         }
         // Validate the time-based fields left over.
         for (0..FIELD_COUNT) |i| {
-            const fld: Field = @enumFromInt(i);
+            const fld: Field = @fromBackingInt(@intCast(i));
             if (!fld.isTimeBased()) continue;
             if (f.get(fld)) |v| _ = try checkValid(fld, v, diag);
         }
@@ -1865,7 +1865,7 @@ pub const Parsed = struct {
         if (self.date == null and self.time == null) return;
         const view: Temporal = .{ .date = self.date, .time = self.time };
         for (0..FIELD_COUNT) |i| {
-            const fld: Field = @enumFromInt(i);
+            const fld: Field = @fromBackingInt(@intCast(i));
             const v2 = self.fields.get(fld) orelse continue;
             const v1 = view.getField(fld) orelse continue;
             if (v1 != v2) {
@@ -1903,7 +1903,7 @@ pub const Parsed = struct {
         try out.append(gpa, '{');
         var first = true;
         for (0..FIELD_COUNT) |i| {
-            const fld: Field = @enumFromInt(i);
+            const fld: Field = @fromBackingInt(@intCast(i));
             const v = self.fields.get(fld) orelse continue;
             if (!first) try out.appendSlice(gpa, ", ");
             first = false;

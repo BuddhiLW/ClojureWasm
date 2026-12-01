@@ -138,7 +138,7 @@ pub const TypeDescriptor = struct {
     temporal_print: TemporalPrint = .none,
     /// Host-enum identity (ADR-0161 / D-510): when non-null, this descriptor backs
     /// a `.host_instance` enum constant (RoundingMode/ChronoUnit/DayOfWeek/Month);
-    /// the value is `@intFromEnum(host_enum.Idx)`. Drives the unified host-enum
+    /// the value is `@backingInt(host_enum.Idx)`. Drives the unified host-enum
     /// print (`pr` emits the bare `toString`, not `#<fqcn>`) + `compare` (by
     /// ordinal). `null` for every non-enum host type. Distinct from `temporal_print`
     /// (which drives the bare-ISO print of LocalDate/Instant/… date-time values).

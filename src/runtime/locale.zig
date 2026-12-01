@@ -42,7 +42,7 @@ pub fn singleton(rt: *Runtime, which: Which) !Value {
     inst.* = .{
         .header = HeapHeader.init(.host_instance),
         .descriptor = td,
-        .state = .{ @intFromEnum(which), 0, 0, 0 },
+        .state = .{ @backingInt(which), 0, 0, 0 },
     };
     slot.* = Value.encodeHeapPtr(.host_instance, inst);
     return slot.*;

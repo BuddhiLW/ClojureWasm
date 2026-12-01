@@ -97,24 +97,24 @@ pub const TOTAL = blk: {
 /// Number of constants in `idx` (comptime-usable for a surface's static-field
 /// array size).
 pub fn count(idx: Idx) usize {
-    return defs[@intFromEnum(idx)].names.len;
+    return defs[@backingInt(idx)].names.len;
 }
 
 /// Enum-constant name for `(idx, ordinal)` ("HALF_UP" / "DAYS" / "MONDAY").
 pub fn name(idx: Idx, ordinal: u8) []const u8 {
-    return defs[@intFromEnum(idx)].names[ordinal];
+    return defs[@backingInt(idx)].names[ordinal];
 }
 
 /// `(str x)` / `.toString` form for `(idx, ordinal)` — the enum name, or the
 /// DISPLAY name for ChronoUnit ("Days").
 pub fn toStringOf(idx: Idx, ordinal: u8) []const u8 {
-    return defs[@intFromEnum(idx)].to_strings[ordinal];
+    return defs[@backingInt(idx)].to_strings[ordinal];
 }
 
 /// `(.getValue x)` for `(idx, ordinal)` — `null` when the enum has no getValue
 /// (RoundingMode / ChronoUnit).
 pub fn value(idx: Idx, ordinal: u8) ?i64 {
-    const vb = defs[@intFromEnum(idx)].value_base orelse return null;
+    const vb = defs[@backingInt(idx)].value_base orelse return null;
     return vb + ordinal;
 }
 
@@ -124,7 +124,7 @@ pub fn value(idx: Idx, ordinal: u8) ?i64 {
 /// return, method receiver), so identity is canonical. The descriptor is the
 /// surface one in `rt.types` (registered by `installAll` at startup).
 pub fn singleton(rt: *Runtime, idx: Idx, ordinal: u8) !Value {
-    const def = &defs[@intFromEnum(idx)];
+    const def = &defs[@backingInt(idx)];
     const slot = &rt.host_enum_consts[def.cache_base + ordinal];
     if (!slot.isNil()) return slot.*;
     const td = rt.types.get(def.fqcn) orelse return error.InternalError;
@@ -145,7 +145,7 @@ pub fn singleton(rt: *Runtime, idx: Idx, ordinal: u8) !Value {
 /// All three return the interned `singleton` constants, so identity parity
 /// with the static-field reads holds by construction.
 pub fn Statics(comptime idx: Idx) type {
-    const def = comptime &defs[@intFromEnum(idx)];
+    const def = comptime &defs[@backingInt(idx)];
     return struct {
         /// `(Enum/values)` — a cljw Java array of the constants in ordinal
         /// order (JVM `values()` returns `Enum[]`).
@@ -212,7 +212,7 @@ test "host_enum registry: cache_base accumulation + TOTAL + name/toString/value"
     // Counts: 8 + 16 + 7 + 12 + 7 + 30 = 80, non-overlapping flat-cache windows.
     try testing.expectEqual(@as(u16, 80), TOTAL);
     try testing.expectEqual(@as(usize, 30), count(.chrono_field));
-    try testing.expectEqual(@as(u16, 50), defs[@intFromEnum(Idx.chrono_field)].cache_base);
+    try testing.expectEqual(@as(u16, 50), defs[@backingInt(Idx.chrono_field)].cache_base);
     try testing.expectEqualStrings("HOUR_OF_DAY", name(.chrono_field, 12));
     try testing.expectEqualStrings("HourOfDay", toStringOf(.chrono_field, 12));
     try testing.expectEqual(@as(usize, 8), count(.rounding_mode));
@@ -220,11 +220,11 @@ test "host_enum registry: cache_base accumulation + TOTAL + name/toString/value"
     try testing.expectEqual(@as(usize, 7), count(.day_of_week));
     try testing.expectEqual(@as(usize, 12), count(.month));
     try testing.expectEqual(@as(usize, 7), count(.time_unit));
-    try testing.expectEqual(@as(u16, 0), defs[@intFromEnum(Idx.rounding_mode)].cache_base);
-    try testing.expectEqual(@as(u16, 8), defs[@intFromEnum(Idx.chrono_unit)].cache_base);
-    try testing.expectEqual(@as(u16, 24), defs[@intFromEnum(Idx.day_of_week)].cache_base);
-    try testing.expectEqual(@as(u16, 31), defs[@intFromEnum(Idx.month)].cache_base);
-    try testing.expectEqual(@as(u16, 43), defs[@intFromEnum(Idx.time_unit)].cache_base);
+    try testing.expectEqual(@as(u16, 0), defs[@backingInt(Idx.rounding_mode)].cache_base);
+    try testing.expectEqual(@as(u16, 8), defs[@backingInt(Idx.chrono_unit)].cache_base);
+    try testing.expectEqual(@as(u16, 24), defs[@backingInt(Idx.day_of_week)].cache_base);
+    try testing.expectEqual(@as(u16, 31), defs[@backingInt(Idx.month)].cache_base);
+    try testing.expectEqual(@as(u16, 43), defs[@backingInt(Idx.time_unit)].cache_base);
 
     // name vs toString: ChronoUnit toString is the display name; others equal.
     try testing.expectEqualStrings("HALF_UP", name(.rounding_mode, 4));

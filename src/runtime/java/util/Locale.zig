@@ -30,7 +30,7 @@ const locale = @import("../../locale.zig");
 fn toString(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) anyerror!Value {
     _ = env;
     try error_catalog.checkArity("toString", args, 1, loc);
-    const which: locale.Which = @enumFromInt(host_instance.asHostInstance(args[0]).state[0]);
+    const which: locale.Which = @fromBackingInt(host_instance.asHostInstance(args[0]).state[0]);
     return string_collection.alloc(rt, locale.tagString(which));
 }
 

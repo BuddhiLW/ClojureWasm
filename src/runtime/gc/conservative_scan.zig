@@ -34,7 +34,7 @@ pub const ConservativeScan = if (build_options.backend == .tree_walk) struct {
         // Pre-filter a zero address: `heapHeader`'s decodePtr would cast it to
         // a null pointer (a ReleaseSafe panic).
         if (word & nb.NB_ADDR_SHIFTED_MASK == 0) return;
-        const v: Value = @enumFromInt(word);
+        const v: Value = @fromBackingInt(word);
         const hdr = v.heapHeader() orelse return;
         if (live.contains(@intFromPtr(hdr))) mark(gc, hdr);
     }

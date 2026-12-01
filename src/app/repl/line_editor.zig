@@ -285,8 +285,8 @@ pub const LineEditor = struct {
         raw.lflag.IEXTEN = false;
         raw.lflag.ISIG = false;
         // read() returns after 1 byte, no inter-byte timeout.
-        raw.cc[@intFromEnum(posix.V.MIN)] = 1;
-        raw.cc[@intFromEnum(posix.V.TIME)] = 0;
+        raw.cc[@backingInt(posix.V.MIN)] = 1;
+        raw.cc[@backingInt(posix.V.TIME)] = 0;
         posix.tcsetattr(self.fd, .FLUSH, raw) catch return;
         self.raw_mode = true;
     }
@@ -312,14 +312,14 @@ pub const LineEditor = struct {
     /// fd to VMIN=0/VTIME=1, reads, then restores the blocking cc.
     fn readByteTimeout(self: *LineEditor) ?u8 {
         var raw = posix.tcgetattr(self.fd) catch return null;
-        const saved_min = raw.cc[@intFromEnum(posix.V.MIN)];
-        const saved_time = raw.cc[@intFromEnum(posix.V.TIME)];
-        raw.cc[@intFromEnum(posix.V.MIN)] = 0;
-        raw.cc[@intFromEnum(posix.V.TIME)] = 1; // 1 decisecond
+        const saved_min = raw.cc[@backingInt(posix.V.MIN)];
+        const saved_time = raw.cc[@backingInt(posix.V.TIME)];
+        raw.cc[@backingInt(posix.V.MIN)] = 0;
+        raw.cc[@backingInt(posix.V.TIME)] = 1; // 1 decisecond
         posix.tcsetattr(self.fd, .NOW, raw) catch return null;
         defer {
-            raw.cc[@intFromEnum(posix.V.MIN)] = saved_min;
-            raw.cc[@intFromEnum(posix.V.TIME)] = saved_time;
+            raw.cc[@backingInt(posix.V.MIN)] = saved_min;
+            raw.cc[@backingInt(posix.V.TIME)] = saved_time;
             posix.tcsetattr(self.fd, .NOW, raw) catch {};
         }
         var b: [1]u8 = undefined;

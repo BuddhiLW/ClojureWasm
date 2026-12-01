@@ -50,7 +50,7 @@ const path = std.Io.Dir.path;
 var file_descriptor: ?*const type_descriptor.TypeDescriptor = null;
 
 fn pathValOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 fn pathOf(recv: Value) []const u8 {
     return string_mod.asString(pathValOf(recv));
@@ -69,7 +69,7 @@ fn allocFile(rt: *Runtime, path_val: Value) !Value {
     // `.isDirectory` false). No collection inside the region keeps it alive.
     rt.gc.enterFabrication();
     defer rt.gc.exitFabrication();
-    return host_instance.alloc(rt, td, .{ @intFromEnum(path_val), 0, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(path_val), 0, 0, 0 });
 }
 
 /// Java `UnixFileSystem.normalize`, applied at construction so the STORED path
@@ -422,7 +422,7 @@ fn listFiles(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
 /// [ref: .dev/gc_rooting.md §H, debt D-318].
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const pv: Value = @enumFromInt(state[0]);
+    const pv: Value = @fromBackingInt(state[0]);
     if (pv.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 

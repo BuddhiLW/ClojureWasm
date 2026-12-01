@@ -56,15 +56,15 @@ pub fn refFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
     while (i + 1 < args.len) : (i += 2) {
         const k = args[i];
         const val = args[i + 1];
-        if (@intFromEnum(k) == @intFromEnum(kw_meta)) {
+        if (@backingInt(k) == @backingInt(kw_meta)) {
             try iref.requireMetaMap(val, "ref", loc);
             ref_mod.setMeta(r, val);
-        } else if (@intFromEnum(k) == @intFromEnum(kw_validator)) {
+        } else if (@backingInt(k) == @backingInt(kw_validator)) {
             ref_mod.setValidator(r, val);
             validator = val;
-        } else if (@intFromEnum(k) == @intFromEnum(kw_min)) {
+        } else if (@backingInt(k) == @backingInt(kw_min)) {
             if (val.tag() == .integer) ref_mod.setMinHistory(r, @intCast(@max(0, val.asInteger())));
-        } else if (@intFromEnum(k) == @intFromEnum(kw_max)) {
+        } else if (@backingInt(k) == @backingInt(kw_max)) {
             if (val.tag() == .integer) ref_mod.setMaxHistory(r, @intCast(@max(0, val.asInteger())));
         }
     }

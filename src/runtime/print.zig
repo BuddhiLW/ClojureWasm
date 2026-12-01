@@ -303,7 +303,7 @@ fn deepRealizeAt(rt: *Runtime, env: *env_mod.Env, v: Value, depth: i64) anyerror
                 const re = try deepRealizeAt(rt, env, e, depth + 1);
                 if (out) |acc| {
                     out = try vector_collection.conj(rt, acc, re);
-                } else if (@intFromEnum(re) != @intFromEnum(e)) {
+                } else if (@backingInt(re) != @backingInt(e)) {
                     var acc = vector_collection.empty();
                     var j: u32 = 0;
                     while (j < i) : (j += 1) acc = try vector_collection.conj(rt, acc, vector_collection.nth(v, j));
@@ -329,7 +329,7 @@ fn deepRealizeAt(rt: *Runtime, env: *env_mod.Env, v: Value, depth: i64) anyerror
                 const re = try deepRealizeAt(rt, env, e, depth + 1);
                 if (out) |acc| {
                     out = try vector_collection.conj(rt, acc, re);
-                } else if (@intFromEnum(re) != @intFromEnum(e)) {
+                } else if (@backingInt(re) != @backingInt(e)) {
                     var acc = vector_collection.empty();
                     var j: u32 = 0;
                     while (j < i) : (j += 1) acc = try vector_collection.conj(rt, acc, sub_vector.nth(v, j));
@@ -370,10 +370,10 @@ fn deepRealizeAt(rt: *Runtime, env: *env_mod.Env, v: Value, depth: i64) anyerror
                 const val = map_entry_collection.valOf(entry);
                 const rk = try deepRealizeAt(rt, env, k, depth + 1);
                 const rv = try deepRealizeAt(rt, env, val, depth + 1);
-                if (@intFromEnum(rk) != @intFromEnum(k)) {
+                if (@backingInt(rk) != @backingInt(k)) {
                     rekeyed = true;
                     break;
-                } else if (@intFromEnum(rv) != @intFromEnum(val)) {
+                } else if (@backingInt(rv) != @backingInt(val)) {
                     out = try map_collection.assoc(rt, out, k, rv);
                 }
             }
@@ -404,7 +404,7 @@ fn deepRealizeAt(rt: *Runtime, env: *env_mod.Env, v: Value, depth: i64) anyerror
                 const k = list_collection.first(ks);
                 const val = try sorted_collection.get(rt, env, v, k, noloc);
                 const rv = try deepRealizeAt(rt, env, val, depth + 1);
-                if (@intFromEnum(rv) != @intFromEnum(val)) {
+                if (@backingInt(rv) != @backingInt(val)) {
                     out = try sorted_collection.assoc(rt, env, out, k, rv, noloc);
                 }
             }
@@ -416,7 +416,7 @@ fn deepRealizeAt(rt: *Runtime, env: *env_mod.Env, v: Value, depth: i64) anyerror
             while (es.tag() == .list and list_collection.countOf(es) > 0) : (es = list_collection.rest(es)) {
                 const e = list_collection.first(es);
                 const re = try deepRealizeAt(rt, env, e, depth + 1);
-                if (@intFromEnum(re) != @intFromEnum(e)) {
+                if (@backingInt(re) != @backingInt(e)) {
                     // `disj` of a self-unequal element (a list holding
                     // ##NaN) is a no-op, so disj+conj printed a phantom
                     // second element. Rebuild from the realized elements.
@@ -438,7 +438,7 @@ fn deepRealizeAt(rt: *Runtime, env: *env_mod.Env, v: Value, depth: i64) anyerror
             while ((es.tag() == .list or es.tag() == .cons) and list_collection.countOf(es) > 0) : (es = list_collection.rest(es)) {
                 const e = list_collection.first(es);
                 const re = try deepRealizeAt(rt, env, e, depth + 1);
-                if (@intFromEnum(re) != @intFromEnum(e)) {
+                if (@backingInt(re) != @backingInt(e)) {
                     out = try sorted_collection.disjSet(rt, env, out, e, noloc);
                     out = try sorted_collection.conjSet(rt, env, out, re, noloc);
                 }
@@ -789,7 +789,7 @@ fn printMethodOverride(rt: *Runtime, v: Value) ?Value {
     const default_m = map_collection.get(mf.method_table, mf.default_dispatch_val) catch return null;
     const m = multimethod.getMethod(rt, mf, cls, .{}) catch return null;
     if (m.tag() == .nil) return null;
-    if (@intFromEnum(m) == @intFromEnum(default_m)) return null; // resolved to :default
+    if (@backingInt(m) == @backingInt(default_m)) return null; // resolved to :default
     return m;
 }
 
@@ -1134,7 +1134,7 @@ fn printValueNative(ports: ?Ports, w: *Writer, v: Value) anyerror!void {
             const inst = @import("host_instance.zig").asHostInstance(v);
             if (inst.descriptor.host_enum_idx) |idx| {
                 const ord: u8 = @intCast(inst.state[0]);
-                try w.writeAll(@import("host_enum.zig").toStringOf(@enumFromInt(idx), ord));
+                try w.writeAll(@import("host_enum.zig").toStringOf(@fromBackingInt(idx), ord));
             } else {
                 try w.print("#<{s}>", .{inst.descriptor.fqcn orelse "host_instance"});
             }

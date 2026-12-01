@@ -457,7 +457,7 @@ fn fieldArg(v: Value, fn_name: []const u8, loc: SourceLocation) !engine.Field {
     if (v.tag() == .host_instance) {
         const hi = host_instance.asHostInstance(v);
         if (hi.descriptor.host_enum_idx) |idx| {
-            if (idx == @intFromEnum(host_enum.Idx.chrono_field)) return @enumFromInt(@as(u8, @intCast(hi.state[0])));
+            if (idx == @backingInt(host_enum.Idx.chrono_field)) return @fromBackingInt(@as(u8, @intCast(hi.state[0])));
         }
     }
     return error_catalog.raise(.type_arg_invalid, loc, .{ .fn_name = fn_name, .expected = "a ChronoField", .actual = classNameOf(v) });

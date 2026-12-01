@@ -268,7 +268,7 @@ pub fn make(rt: *Runtime, zone: Zone) !Value {
         try td_mod.ensureRegistered(rt, REGION_FQCN, &configureRegion)
     else
         try td_mod.ensureRegistered(rt, OFFSET_FQCN, &ensureOffsetMethods);
-    return td_mod.allocInstance(rt, td, &.{ Value.initInteger(zone.seconds), Value.initInteger(@intFromEnum(zone.prefix)) });
+    return td_mod.allocInstance(rt, td, &.{ Value.initInteger(zone.seconds), Value.initInteger(@backingInt(zone.prefix)) });
 }
 
 /// True for a ZoneOffset or a ZoneRegion value.
@@ -286,7 +286,7 @@ pub fn isZoneOffset(v: Value) bool {
 /// The zone a value carries. Caller must have checked `isZone`.
 pub fn zoneOf(v: Value) Zone {
     const f = v.decodePtr(*const TypedInstance).fields();
-    return .{ .seconds = @intCast(f[0].asInteger()), .prefix = @enumFromInt(@as(u8, @intCast(f[1].asInteger()))) };
+    return .{ .seconds = @intCast(f[0].asInteger()), .prefix = @fromBackingInt(@as(u8, @intCast(f[1].asInteger()))) };
 }
 
 /// Raise the DateTimeException a failed `parseZoneId` / `parseOffsetId`

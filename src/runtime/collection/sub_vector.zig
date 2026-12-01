@@ -256,7 +256,7 @@ test "make: inner range shares parent, count and nth are the view's" {
     // Past the view end is nil, NOT parent[7].
     try testing.expect(nth(sv, 5).isNil());
     // Shares the parent, does not copy it.
-    try testing.expectEqual(@intFromEnum(v), @intFromEnum(parentOf(sv)));
+    try testing.expectEqual(@backingInt(v), @backingInt(parentOf(sv)));
     try testing.expectEqual(@as(i48, 2), first(sv).asInteger());
     try testing.expectEqual(@as(i48, 6), peek(sv).asInteger());
 }
@@ -280,7 +280,7 @@ test "make: nested subvec FLATTENS to the grandparent with added offsets" {
     const inner = try make(&fix.rt, outer, 2, 6); // [2..6) of outer -> parent [7..11)
     try testing.expectEqual(Value.Tag.sub_vector, inner.tag());
     // Parent is the ORIGINAL vector, not `outer`.
-    try testing.expectEqual(@intFromEnum(v), @intFromEnum(parentOf(inner)));
+    try testing.expectEqual(@backingInt(v), @backingInt(parentOf(inner)));
     try testing.expectEqual(@as(u32, 7), startOf(inner));
     try testing.expectEqual(@as(u32, 11), endOf(inner));
     try testing.expectEqual(@as(u32, 4), count(inner));
@@ -364,8 +364,8 @@ test "withMeta: fresh view, same parent/range, meta set; receiver untouched" {
 
     const m = try vecOf(&fix.rt, 1); // any heap Value stands in
     const tagged = try withMeta(&fix.rt, sv, m);
-    try testing.expectEqual(@intFromEnum(m), @intFromEnum(metaOf(tagged)));
-    try testing.expectEqual(@intFromEnum(v), @intFromEnum(parentOf(tagged)));
+    try testing.expectEqual(@backingInt(m), @backingInt(metaOf(tagged)));
+    try testing.expectEqual(@backingInt(v), @backingInt(parentOf(tagged)));
     try testing.expectEqual(@as(u32, 5), count(tagged));
     try testing.expect(metaOf(sv).isNil());
 }

@@ -396,7 +396,7 @@ pub const Runtime = struct {
     source_registry: std.StringHashMapUnmanaged(SourceContext) = .empty,
     /// Texts `replaceSource` swapped out of `source_registry`, kept alive
     /// until deinit in case a renderer on another thread still reads one.
-    retired_sources: std.ArrayListUnmanaged([]const u8) = .empty,
+    retired_sources: std.ArrayList([]const u8) = .empty,
     /// C5'-b (ADR-0173): registry-miss fallback installed by the bootstrap
     /// layer — decompresses a bundled `.clj`'s text on demand (the shipped
     /// binary carries flate sources, not raw). Vtable-style injection keeps
@@ -518,7 +518,7 @@ pub const Runtime = struct {
     /// cached pointer. The extend-type primitive mutates
     /// `method_table` once a descriptor is registered here.
     pub fn nativeDescriptor(self: *Runtime, tag: @import("value/value.zig").Value.Tag) !*TypeDescriptor {
-        const idx: usize = @intFromEnum(tag);
+        const idx: usize = @backingInt(tag);
         if (self.native_descriptors[idx]) |existing| return existing;
         const fqcn_str = nativeFqcnFor(tag);
         const fqcn_dup = try self.gc.infra.dupe(u8, fqcn_str);
@@ -693,7 +693,7 @@ pub const Runtime = struct {
             var t: u8 = 0;
             while (t < 64) : (t += 1) {
                 if (tag_ops_mod.tag_trace_table[t] != null or tag_ops_mod.tag_finaliser_table[t] != null) {
-                    std.debug.assert(heap_tag_mod.isGcManaged(@enumFromInt(t)));
+                    std.debug.assert(heap_tag_mod.isGcManaged(@fromBackingInt(t)));
                 }
             }
         }

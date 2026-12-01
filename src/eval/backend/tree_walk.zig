@@ -1208,7 +1208,7 @@ fn catchMatches(rt: *Runtime, target: node_mod.TryNode.CatchTarget, thrown: Valu
             const data_v = ex_info_collection.data(thrown);
             const type_kw = (try keyword_mod.intern(rt, null, "type"));
             const got = map_collection.get(data_v, type_kw) catch break :blk false;
-            break :blk @intFromEnum(got) == @intFromEnum(kw_val);
+            break :blk @backingInt(got) == @backingInt(kw_val);
         },
     };
 }

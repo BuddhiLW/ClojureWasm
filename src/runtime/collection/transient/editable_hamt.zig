@@ -15,7 +15,7 @@ fn index(bitmap: u32, b: u32) u32 {
     return @popCount(bitmap & (b - 1));
 }
 fn nodeValue(node: *Node) Value {
-    return Value.encodeHeapPtrRuntime(@enumFromInt(node.header.tag), node);
+    return Value.encodeHeapPtrRuntime(@fromBackingInt(node.header.tag), node);
 }
 fn pair(rt: *Runtime, k1: Value, v1: Value, h1: u32, k2: Value, v2: Value, h2: u32, shift: u32, owner: usize) anyerror!*Node {
     if (shift > 30) {
@@ -51,7 +51,7 @@ fn editable(rt: *Runtime, node: *Node, owner: usize) !*Node {
     copy.* = node.*;
     // A fresh header, as `map.copyHamtNode` does: never inherit the source
     // cell's GC mark, frozen flag or lock bits.
-    copy.header = HeapHeader.init(@enumFromInt(node.header.tag));
+    copy.header = HeapHeader.init(@fromBackingInt(node.header.tag));
     copy.edit_owner = owner;
     return copy;
 }

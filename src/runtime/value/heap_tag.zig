@@ -181,7 +181,7 @@ pub fn isGcManaged(tag: HeapTag) bool {
 // described:
 //
 //   - a COMPUTED-tag encode site was missed by a syntactic grep
-//     (`map.zig` encodes trie nodes via `@enumFromInt(n.header.tag)`), which
+//     (`map.zig` encodes trie nodes via `@fromBackingInt(n.header.tag)`), which
 //     wrongly moved `hamt_map_node` out of the boxed set;
 //   - a TEST-ONLY encode was counted as production, which wrongly kept
 //     `wasm_funcref` / `wasm_externref` in it;

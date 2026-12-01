@@ -93,20 +93,20 @@ pub const Signature = struct {
     /// of return type above the 14 argument fields.
     pub fn pack(sig: Signature) u64 {
         var w: u64 = 0;
-        for (sig.args[0..sig.argc], 0..) |t, i| w |= @as(u64, @intFromEnum(t)) << @intCast(3 * i);
+        for (sig.args[0..sig.argc], 0..) |t, i| w |= @as(u64, @backingInt(t)) << @intCast(3 * i);
         w |= @as(u64, sig.argc) << (3 * MAX_ARGS);
-        w |= @as(u64, @intFromEnum(sig.ret)) << (3 * MAX_ARGS + 4);
+        w |= @as(u64, @backingInt(sig.ret)) << (3 * MAX_ARGS + 4);
         return w;
     }
 
     pub fn unpack(w: u64) Signature {
         var sig: Signature = .{
             .argc = @intCast((w >> (3 * MAX_ARGS)) & 0xF),
-            .ret = @enumFromInt(@as(u3, @truncate(w >> (3 * MAX_ARGS + 4)))),
+            .ret = @fromBackingInt(@as(u3, @truncate(w >> (3 * MAX_ARGS + 4)))),
             .args = undefined,
         };
         @memset(&sig.args, .void);
-        for (0..sig.argc) |i| sig.args[i] = @enumFromInt(@as(u3, @truncate(w >> @intCast(3 * i))));
+        for (0..sig.argc) |i| sig.args[i] = @fromBackingInt(@as(u3, @truncate(w >> @intCast(3 * i))));
         return sig;
     }
 

@@ -150,7 +150,7 @@ pub fn disj(rt: *Runtime, v: Value, e: Value) !Value {
     defer rt.gc.exitFabrication();
     const old = v.decodePtr(*const PersistentHashSet);
     const new_map = try map_mod.dissoc(rt, old.map, e);
-    if (@intFromEnum(new_map) == @intFromEnum(old.map)) return v; // absent — identity
+    if (@backingInt(new_map) == @backingInt(old.map)) return v; // absent — identity
     const new_set = try rt.gc.alloc(PersistentHashSet);
     new_set.* = .{
         .header = HeapHeader.init(.hash_set),
@@ -274,7 +274,7 @@ test "disj absent element: returns original set (identity)" {
 
     const s = try conj(&fix.rt, empty(), Value.initInteger(1));
     const s2 = try disj(&fix.rt, s, Value.initInteger(99));
-    try testing.expectEqual(@intFromEnum(s), @intFromEnum(s2));
+    try testing.expectEqual(@backingInt(s), @backingInt(s2));
 }
 
 test "seq returns a list of elements (nil for empty)" {

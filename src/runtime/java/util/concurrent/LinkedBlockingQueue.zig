@@ -61,11 +61,11 @@ const SLICE_NS: u64 = std.time.ns_per_ms;
 const COMPACT_MIN: u32 = 32;
 
 fn vecOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 
 fn setVec(recv: Value, v: Value) void {
-    host_instance.setState(recv, 0, @intFromEnum(v));
+    host_instance.setState(recv, 0, @backingInt(v));
 }
 
 fn capOf(recv: Value) u32 {
@@ -181,7 +181,7 @@ fn initQueue(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
 
 pub fn make(rt: *Runtime, capacity: u64) !Value {
     const td = lbq_descriptor orelse return error.NoVTable;
-    return host_instance.alloc(rt, td, .{ @intFromEnum(vector_mod.empty()), capacity, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(vector_mod.empty()), capacity, 0, 0 });
 }
 
 pub fn isQueue(v: Value) bool {
@@ -378,7 +378,7 @@ fn drainTo(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) an
 /// memory, so no `host_finalise`).
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const v: Value = @enumFromInt(state[0]);
+    const v: Value = @fromBackingInt(state[0]);
     if (v.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 

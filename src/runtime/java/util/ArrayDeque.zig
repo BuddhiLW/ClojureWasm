@@ -31,11 +31,11 @@ const gc_heap_mod = @import("../../gc/gc_heap.zig");
 var ad_descriptor: ?*const type_descriptor.TypeDescriptor = null;
 
 fn vecOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 
 fn setVec(recv: Value, v: Value) void {
-    host_instance.setState(recv, 0, @intFromEnum(v));
+    host_instance.setState(recv, 0, @backingInt(v));
 }
 
 /// `(java.util.ArrayDeque.)` — empty. `(ArrayDeque. n)` capacity hint (ignored).
@@ -53,7 +53,7 @@ fn initArrayDeque(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocat
         }
     }
     const td = ad_descriptor orelse return error.NoVTable;
-    return host_instance.alloc(rt, td, .{ @intFromEnum(initial), 0, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(initial), 0, 0, 0 });
 }
 
 /// `(.push d x)` / `(.addFirst d x)` — put `x` at the head; returns nil.
@@ -159,7 +159,7 @@ fn countImpl(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
 
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const v: Value = @enumFromInt(state[0]);
+    const v: Value = @fromBackingInt(state[0]);
     if (v.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 
