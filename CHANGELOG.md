@@ -15,8 +15,16 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
   `@backingInt` / `@fromBackingInt` for the enum builtins, `@splat` for array
   repetition, `std.heap.BufferFirstAllocator` for `stackFallback`, and the
   `field_names` form of `@typeInfo`. zlinter moves to its `0.17.x` branch.
-- **zwasm is pinned to the upstream tag v2.12.1** (from the BuddhiLW fork at
-  787bf6c9), which needs Zig 0.17.1.
+- **zwasm moves to v2.12.1**, which needs Zig 0.17.1: fork `main` at
+  7f21a997, upstream v2.12.1 plus the two patches it does not carry yet (the
+  interpreter's per-thread native-stack limit, zwasm/zwasm#791, and the JIT
+  by-name invoke served from the compiled exports, zwasm/zwasm#792). On the
+  bare upstream tag a `:interp` handle called from a `future` trapped again
+  and a JIT call on a 47 KB module cost 3.7 times one on a tiny module.
+- **Under zwasm v2.12.1 the interpreter refuses a module holding a SIMD op at
+  `wasm/load`**, where it used to trap at the call; SIMD stays JIT-only. A WIT
+  `map<k, v>` component param is refused with `feature_not_supported` (it was
+  an unsupported type before), and `wasm/component-exports` prints it.
 - **A Ring handler sees `:request-method :query`** for an HTTP QUERY request,
   a method 0.17's `std.http` parses and 0.16's did not.
 
