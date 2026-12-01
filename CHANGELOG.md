@@ -9,6 +9,36 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
 
 ### Changed
 
+- `require` of a namespace that is not on the load path raises
+  `java.io.FileNotFoundException`, as on the JVM, so the usual probe for an
+  optional namespace, `(try (require 'x) (catch java.io.FileNotFoundException
+  _ …))`, works (#137). It was a `RuntimeException`. The uncaught report is
+  headed "File not found" where it was "Name error"; the message is
+  unchanged. `alias` and `refer` of a namespace that is not loaded look for
+  no file and now report "No namespace".
+- A regex construct cljw declines (a backreference, an unsupported inline
+  flag or class form) is now a catchable `IllegalArgumentException` when the
+  pattern comes from a runtime string: `re-pattern`, `Pattern/compile` and
+  the `String` regex methods (#136). It used to end the process even inside
+  `(try … (catch Throwable …))`, so a server could not refuse one bad
+  pattern. The same construct in a `#"..."` literal is code and stays the
+  uncatchable unsupported-feature error. This amends accepted divergence
+  AD-060.
+
+### Fixed
+
+- A regex character-class range may have an escaped endpoint (#135). A range
+  that started with an escaped character, such as `[\]-~]`, compiled to three
+  separate members and silently never matched; one that ended with an escaped
+  character, such as `[&-\[]`, did not compile. Both now match as in
+  `java.util.regex`, as do ranges that cross from ASCII into Unicode
+  (`[a-é]`) and a `-` before a nested class (`[a-[b]]`). A class escape as a
+  range end (`[a-\d]`) is a catchable invalid-pattern error, as on the JVM.
+
+## [1.15.9] - 2026-12-01
+
+### Changed
+
 - Run the `map`, `filter`, `remove` and `take` transducer stages as native
   reducing functions, including stages composed with `comp` or user-written
   transducers. Preserve init, completion, early termination, lazy `apply`
@@ -24,14 +54,6 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
   `transduce` runs 4.7% fewer instructions and `reduce (map ...)` 1.9% fewer;
   no `bench/vs_bb` workload got more than 0.4% slower. Raw samples are in
   `bench/vs_bb/reduce_vm_step.yaml`.
-- A regex construct cljw declines (a backreference, an unsupported inline
-  flag or class form) is now a catchable `IllegalArgumentException` when the
-  pattern comes from a runtime string: `re-pattern`, `Pattern/compile` and
-  the `String` regex methods (#136). It used to end the process even inside
-  `(try … (catch Throwable …))`, so a server could not refuse one bad
-  pattern. The same construct in a `#"..."` literal is code and stays the
-  uncatchable unsupported-feature error. This amends accepted divergence
-  AD-060.
 
 ## [1.15.8] - 2026-11-11
 

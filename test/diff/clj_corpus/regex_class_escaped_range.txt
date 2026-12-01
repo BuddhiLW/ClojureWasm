@@ -1,0 +1,28 @@
+(re-matches #"[\]-~]+" "demo")
+;;=> "demo"
+(re-matches #"[\--/]+" "-./")
+;;=> "-./"
+(re-matches #"[\t-\r]" "\n")
+;;=> "\n"
+(re-matches #"[A-Z]+" "AZ")
+;;=> "AZ"
+(re-matches #"[&-\[]+" "AZ[")
+;;=> "AZ["
+(re-matches #"[&-\[]+" "a")
+;;=> nil
+(re-matches #"[+-\-]+" "+,-")
+;;=> "+,-"
+(re-matches #"[!-$&-\[\]-~]+" "a/b.c")
+;;=> "a/b.c"
+(re-matches #"[!-$&-\[\]-~]+" "%")
+;;=> nil
+(re-matches #"[a-é]+" "zé")
+;;=> "zé"
+(re-matches #"[a-é]+" "zé")
+;;=> "zé"
+(re-matches #"[\d-z]+" "5-z")
+;;=> "5-z"
+(re-matches #"[\d-z]+" "a")
+;;=> nil
+(re-matches #"[a-[b]]+" "a-b")
+;;=> "a-b"
