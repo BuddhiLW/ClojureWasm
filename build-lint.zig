@@ -15,7 +15,10 @@ pub fn build(b: *std.Build) void {
         // every `.zig` under the cwd, which sweeps in any nested git worktree
         // (`.claude/worktrees/<branch>`, `.dev/wt-golden`) and reports another
         // branch's warnings as this one's.
-        builder.addPaths(.{ .include = &.{ b.path("src"), b.path("build.zig"), b.path("build-lint.zig") } });
+        builder.addPaths(.{
+            .include_dirs = &.{b.path("src")},
+            .include_files = &.{ b.path("build.zig"), b.path("build-lint.zig") },
+        });
         // Phase A.
         builder.addRule(.{ .builtin = .no_deprecated }, .{});
         // Phase B (added one at a time — see ADR-0003 Update).

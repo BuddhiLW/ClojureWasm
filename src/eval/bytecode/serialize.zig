@@ -53,7 +53,6 @@
 const std = @import("std");
 const root_set = @import("../../runtime/gc/root_set.zig");
 const opcode_mod = @import("../backend/vm/opcode.zig");
-const Instruction = opcode_mod.Instruction;
 const WireInstr = opcode_mod.WireInstr;
 const Opcode = opcode_mod.Opcode;
 const BytecodeChunk = opcode_mod.BytecodeChunk;
@@ -349,7 +348,7 @@ fn writeValue(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!void {
     if (ctx.pool) |pb| {
         if (isPoolable(v)) {
             const id = try pb.intern(ctx.allocator, v);
-            try writeU8(w, @intFromEnum(ValueTag.pool_ref));
+            try writeU8(w, @backingInt(ValueTag.pool_ref));
             try writeU32(w, id);
             return;
         }
@@ -359,42 +358,42 @@ fn writeValue(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!void {
 
 fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!void {
     switch (v.tag()) {
-        .nil => try writeU8(w, @intFromEnum(ValueTag.nil)),
+        .nil => try writeU8(w, @backingInt(ValueTag.nil)),
         .boolean => {
             const t: ValueTag = if (v.asBoolean()) .true_val else .false_val;
-            try writeU8(w, @intFromEnum(t));
+            try writeU8(w, @backingInt(t));
         },
         .integer => {
-            try writeU8(w, @intFromEnum(ValueTag.integer));
+            try writeU8(w, @backingInt(ValueTag.integer));
             try writeI64(w, v.asInteger());
         },
         .float => {
-            try writeU8(w, @intFromEnum(ValueTag.float));
+            try writeU8(w, @backingInt(ValueTag.float));
             const bits: u64 = @bitCast(v.asFloat());
             try w.writeInt(u64, bits, .little);
         },
         .char => {
-            try writeU8(w, @intFromEnum(ValueTag.char));
+            try writeU8(w, @backingInt(ValueTag.char));
             try writeU32(w, @as(u32, v.asChar()));
         },
         .string => {
-            try writeU8(w, @intFromEnum(ValueTag.string));
+            try writeU8(w, @backingInt(ValueTag.string));
             try writeLenPrefixed(w, string_collection.asString(v));
         },
         .symbol => {
             const sym = symbol_mod.asSymbol(v);
-            try writeU8(w, @intFromEnum(ValueTag.symbol));
+            try writeU8(w, @backingInt(ValueTag.symbol));
             try writeLenPrefixed(w, sym.ns orelse "");
             try writeLenPrefixed(w, sym.name);
         },
         .keyword => {
             const kw = keyword_mod.asKeyword(v);
-            try writeU8(w, @intFromEnum(ValueTag.keyword));
+            try writeU8(w, @backingInt(ValueTag.keyword));
             try writeLenPrefixed(w, kw.ns orelse "");
             try writeLenPrefixed(w, kw.name);
         },
         .list => {
-            try writeU8(w, @intFromEnum(ValueTag.list));
+            try writeU8(w, @backingInt(ValueTag.list));
             const n = list_mod.countOf(v);
             try writeU32(w, n);
             var cur = v;
@@ -405,7 +404,7 @@ fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!voi
             }
         },
         .vector => {
-            try writeU8(w, @intFromEnum(ValueTag.vector));
+            try writeU8(w, @backingInt(ValueTag.vector));
             const n = vector_mod.count(v);
             try writeU32(w, n);
             var i: u32 = 0;
@@ -414,7 +413,7 @@ fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!voi
         // A subvec is a runtime VIEW; the view offset has no meaning to persist,
         // so it materializes as a plain vector on the wire (reads back as one).
         .sub_vector => {
-            try writeU8(w, @intFromEnum(ValueTag.vector));
+            try writeU8(w, @backingInt(ValueTag.vector));
             const n = sub_vector_mod.count(v);
             try writeU32(w, n);
             var i: u32 = 0;
@@ -423,17 +422,17 @@ fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!voi
         // The array_map tag keeps its entries in insertion order; a hash_map's
         // walk order carries no meaning. Both decode by an assoc fold.
         .array_map, .hash_map => {
-            try writeU8(w, @intFromEnum(if (v.tag() == .array_map) ValueTag.array_map else ValueTag.hash_map));
+            try writeU8(w, @backingInt(if (v.tag() == .array_map) ValueTag.array_map else ValueTag.hash_map));
             try writeU32(w, map_mod.count(v));
             try writeEntries(ctx, w, v, .map);
         },
         .hash_set => {
-            try writeU8(w, @intFromEnum(ValueTag.hash_set));
+            try writeU8(w, @backingInt(ValueTag.hash_set));
             try writeU32(w, set_mod.count(v));
             try writeEntries(ctx, w, v, .set);
         },
         .var_ref => {
-            try writeU8(w, @intFromEnum(ValueTag.var_ref));
+            try writeU8(w, @backingInt(ValueTag.var_ref));
             const var_ptr = v.decodePtr(*const @import("../../runtime/env.zig").Var);
             try writeLenPrefixed(w, var_ptr.ns.name);
             try writeLenPrefixed(w, var_ptr.name);
@@ -445,7 +444,7 @@ fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!voi
             // constant, so non-null here is a corrupt-invariant guard.
             const f = v.decodePtr(*const Function);
             if (f.closure_bindings != null) return SerializeError.ClosureNotSerializable;
-            try writeU8(w, @intFromEnum(ValueTag.fn_val));
+            try writeU8(w, @backingInt(ValueTag.fn_val));
             try writeU16(w, f.slot_base);
             try writeU32(w, @intCast(f.methods.len));
             for (f.methods) |m| try writeFnMethod(ctx, w, m);
@@ -466,7 +465,7 @@ fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!voi
             // CONSTANT (`#","` in a fn body) fell to `else` → UnsupportedValueTag
             // (surfaced building the bookshelf demo, D-365). The round-trip
             // symmetry test now gates this class.
-            try writeU8(w, @intFromEnum(ValueTag.regex));
+            try writeU8(w, @backingInt(ValueTag.regex));
             const regex_value = @import("../../runtime/regex/value.zig");
             try writeLenPrefixed(w, regex_value.asRegex(v).source());
         },
@@ -487,10 +486,10 @@ fn writeValueRaw(ctx: *WriteCtx, w: *std.Io.Writer, v: Value) SerializeError!voi
             // failing), which is why `VERSION` moves with this change.
             const ref = v.decodePtr(*const @import("../../runtime/type_descriptor.zig").TypeDescriptorRef);
             const fqcn = ref.td_ptr.fqcn orelse return SerializeError.TypeDescriptorUnnamed;
-            try writeU8(w, @intFromEnum(ValueTag.type_descriptor));
+            try writeU8(w, @backingInt(ValueTag.type_descriptor));
             if (ref.td_ptr.defining_ns) |dns| {
                 var kbuf: [512]u8 = undefined;
-                const key = std.fmt.bufPrint(&kbuf, "{s}.{s}", .{ dns, fqcn }) catch
+                const key = std.mem.print(&kbuf, "{s}.{s}", .{ dns, fqcn }) catch
                     return SerializeError.TypeDescriptorUnnamed;
                 try writeLenPrefixed(w, key);
             } else {
@@ -793,7 +792,7 @@ fn writeChunkBody(ctx: *WriteCtx, w: *std.Io.Writer, chunk: BytecodeChunk) Seria
     while (pi < pad) : (pi += 1) try writeU8(w, 0);
     try writeU32(w, @intCast(chunk.instructions.len));
     for (chunk.instructions) |ins| {
-        try writeU8(w, @intFromEnum(ins.opcode));
+        try writeU8(w, @backingInt(ins.opcode));
         try writeU8(w, ins.reserved);
         try writeU16(w, ins.operand);
     }
@@ -1876,8 +1875,8 @@ test "every wire ValueTag has BOTH a write and a read arm (symmetry gate)" {
     const user_ns = env.current_ns.?; // Env.init creates `user` + sets current_ns
     const one = Value.initInteger(1);
 
-    inline for (std.meta.fields(ValueTag)) |field| {
-        const tag: ValueTag = @enumFromInt(field.value);
+    inline for (@typeInfo(ValueTag).@"enum".field_names) |field_name| {
+        const tag: ValueTag = @field(ValueTag, field_name);
         // pool_ref is a reference INTO a pool, not a standalone constant —
         // its round-trip is covered by the dedicated pool tests below.
         if (tag == .pool_ref) continue;
@@ -1921,7 +1920,7 @@ test "every wire ValueTag has BOTH a write and a read arm (symmetry gate)" {
             return error.WriteArmMissing;
         };
         const bytes = sw.buffered();
-        try testing.expectEqual(@intFromEnum(tag), bytes[0]); // write emits the right wire tag
+        try testing.expectEqual(@backingInt(tag), bytes[0]); // write emits the right wire tag
         var rr: ByteReader = .{ .bytes = bytes, .pos = 0 };
         var rctx: ReadCtx = .{ .allocator = testing.allocator, .rt = &rt, .env = &env, .pool = null, .source_file = "test" };
         _ = readValue(&rctx, &rr) catch |e| {
@@ -1971,7 +1970,7 @@ test "D-346: a collection count past the remaining bytes is truncation, not an a
     defer rt.deinit();
     var env = try @import("../../runtime/env.zig").Env.init(&rt);
     defer env.deinit();
-    const bytes = [_]u8{ @intFromEnum(ValueTag.hash_map), 0xFF, 0xFF, 0xFF, 0xFF };
+    const bytes = [_]u8{ @backingInt(ValueTag.hash_map), 0xFF, 0xFF, 0xFF, 0xFF };
     var rr: ByteReader = .{ .bytes = &bytes, .pos = 0 };
     var rctx: ReadCtx = .{ .allocator = testing.allocator, .rt = &rt, .env = &env, .pool = null, .source_file = "test" };
     try testing.expectError(DeserializeError.BytecodeTruncated, readValue(&rctx, &rr));
@@ -2060,8 +2059,8 @@ test "chunk completeness gate: every side-table + entry field round-trips (D-365
     // below, or documented exempt). This is the mechanical close of the user's
     // "structural drift" concern (a forget-to-update hazard). The `classified` bool only gives each switch a
     // result (so the prong bodies are non-empty); the exhaustiveness IS the gate.
-    inline for (std.meta.fields(BytecodeChunk)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(BytecodeChunk), f.name)) {
+    inline for (@typeInfo(BytecodeChunk).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(BytecodeChunk), f_name)) {
             // serialized + asserted in the round-trip below
             .instructions, .constants, .call_sites, .libspecs, .ns_filters, .ctor_sites, .import_sites => true,
             // EXEMPT: AOT omits source_file by design; a deserialized chunk
@@ -2080,8 +2079,8 @@ test "chunk completeness gate: every side-table + entry field round-trips (D-365
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(CallSiteEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(CallSiteEntry), f.name)) {
+    inline for (@typeInfo(CallSiteEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(CallSiteEntry), f_name)) {
             .method_name, .arg_count, .field_only, .descriptor => true,
             // EXEMPT: `cache` is the runtime monomorphic inline cache (mutated
             // at first dispatch), not compile-time chunk state — never serialized.
@@ -2089,26 +2088,26 @@ test "chunk completeness gate: every side-table + entry field round-trips (D-365
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(LibspecEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(LibspecEntry), f.name)) {
+    inline for (@typeInfo(LibspecEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(LibspecEntry), f_name)) {
             .ns_name, .alias, .refers, .refer_all, .exclude => true,
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(CtorEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(CtorEntry), f.name)) {
+    inline for (@typeInfo(CtorEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(CtorEntry), f_name)) {
             .type_name, .definer_ns, .arg_count => true,
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(ImportPair)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(ImportPair), f.name)) {
+    inline for (@typeInfo(ImportPair).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(ImportPair), f_name)) {
             .simple, .fqcn => true,
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(NsFilterEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(NsFilterEntry), f.name)) {
+    inline for (@typeInfo(NsFilterEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(NsFilterEntry), f_name)) {
             .name, .exclude, .only, .doc, .refer_clojure, .attr_const => true,
         };
         try testing.expect(classified);

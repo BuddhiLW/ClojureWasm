@@ -22,7 +22,7 @@
 //! entry is a no-op (per ADR-0028 §4 Phase 16 entry contract — the
 //! finaliser must be set before the first allocation of that Tag).
 //!
-//! Dispatch tables are indexed by `@intFromEnum(HeapTag)` over the
+//! Dispatch tables are indexed by `@backingInt(HeapTag)` over the
 //! 0..63 heap-tag slot space; immediate Tags (nil / boolean / integer /
 //! float / char / builtin_fn at 64..69) are not indexed here because
 //! they are NaN-box bit patterns, not heap-resident objects, so the GC
@@ -44,7 +44,7 @@ const HeapHeader = heap_header.HeapHeader;
 /// arrays" (as declared here) vs a single `TagOps` struct-of-arrays
 /// shape lives with the 5.3 GC implementation owner. The
 /// `tag_descriptor_table` access pattern is `tag_descriptor_table[
-/// @intFromEnum(value.tag_heap())] orelse fallback()`.
+/// @backingInt(value.tag_heap())] orelse fallback()`.
 ///
 /// `?*const anyopaque` is the forward-declared element type — the 5.11
 /// activation refines it to `?*const TypeDescriptor` once the
@@ -116,7 +116,7 @@ pub const OwnedBytesFn = *const fn (header: *HeapHeader) usize;
 /// Register an owned-bytes hook for `tag`. Same idempotent semantics as
 /// `registerFinaliser`.
 pub fn registerOwnedBytes(tag: HeapTag, fn_ptr: OwnedBytesFn) void {
-    const idx = @intFromEnum(tag);
+    const idx = @backingInt(tag);
     if (tag_owned_bytes_table[idx]) |existing| {
         const std = @import("std");
         std.debug.assert(existing == fn_ptr);
@@ -140,7 +140,7 @@ pub const FinaliserFn = *const fn (gc: *anyopaque, header: *HeapHeader) void;
 /// finalisers). Re-registering a **different** function for the
 /// same tag is a programming error (asserted in debug builds).
 pub fn registerFinaliser(tag: HeapTag, fn_ptr: FinaliserFn) void {
-    const idx = @intFromEnum(tag);
+    const idx = @backingInt(tag);
     if (tag_finaliser_table[idx]) |existing| {
         const std = @import("std");
         std.debug.assert(existing == fn_ptr);
@@ -153,7 +153,7 @@ pub fn registerFinaliser(tag: HeapTag, fn_ptr: FinaliserFn) void {
 /// outgoing GC-managed pointers). Same idempotent semantics as
 /// `registerFinaliser`.
 pub fn registerTrace(tag: HeapTag, fn_ptr: TraceFn) void {
-    const idx = @intFromEnum(tag);
+    const idx = @backingInt(tag);
     if (tag_trace_table[idx]) |existing| {
         const std = @import("std");
         std.debug.assert(existing == fn_ptr);
@@ -198,10 +198,10 @@ test "registerFinaliser sets the entry; re-registering same fn is idempotent" {
         }
     }.f;
     registerFinaliser(.string, &noop);
-    try testing.expect(tag_finaliser_table[@intFromEnum(HeapTag.string)] != null);
+    try testing.expect(tag_finaliser_table[@backingInt(HeapTag.string)] != null);
     // Re-register same fn — idempotent.
     registerFinaliser(.string, &noop);
-    try testing.expect(tag_finaliser_table[@intFromEnum(HeapTag.string)] == &noop);
+    try testing.expect(tag_finaliser_table[@backingInt(HeapTag.string)] == &noop);
 }
 
 test "registerTrace sets the entry; re-registering same fn is idempotent" {
@@ -213,17 +213,17 @@ test "registerTrace sets the entry; re-registering same fn is idempotent" {
         }
     }.f;
     registerTrace(.fn_val, &noop);
-    try testing.expect(tag_trace_table[@intFromEnum(HeapTag.fn_val)] != null);
+    try testing.expect(tag_trace_table[@backingInt(HeapTag.fn_val)] != null);
     registerTrace(.fn_val, &noop);
-    try testing.expect(tag_trace_table[@intFromEnum(HeapTag.fn_val)] == &noop);
+    try testing.expect(tag_trace_table[@backingInt(HeapTag.fn_val)] == &noop);
 }
 
 test "HeapTag enum integer indices fit the dispatch table bounds (0..63)" {
-    try testing.expectEqual(@as(u8, 0), @intFromEnum(HeapTag.string));
-    try testing.expectEqual(@as(u8, 12), @intFromEnum(HeapTag.range));
-    try testing.expectEqual(@as(u8, 16), @intFromEnum(HeapTag.fn_val));
-    try testing.expectEqual(@as(u8, 30), @intFromEnum(HeapTag.typed_instance));
-    try testing.expectEqual(@as(u8, 32), @intFromEnum(HeapTag.atom));
-    try testing.expectEqual(@as(u8, 48), @intFromEnum(HeapTag.big_int));
-    try testing.expectEqual(@as(u8, 63), @intFromEnum(HeapTag.wasm_externref)); // D15 = last slot (D-248 reorg: was tval)
+    try testing.expectEqual(@as(u8, 0), @backingInt(HeapTag.string));
+    try testing.expectEqual(@as(u8, 12), @backingInt(HeapTag.range));
+    try testing.expectEqual(@as(u8, 16), @backingInt(HeapTag.fn_val));
+    try testing.expectEqual(@as(u8, 30), @backingInt(HeapTag.typed_instance));
+    try testing.expectEqual(@as(u8, 32), @backingInt(HeapTag.atom));
+    try testing.expectEqual(@as(u8, 48), @backingInt(HeapTag.big_int));
+    try testing.expectEqual(@as(u8, 63), @backingInt(HeapTag.wasm_externref)); // D15 = last slot (D-248 reorg: was tval)
 }

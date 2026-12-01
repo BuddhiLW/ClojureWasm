@@ -508,10 +508,10 @@ pub fn formatDuration(buf: []u8, seconds: i64, nanos: i32) []const u8 {
     len = 2;
 
     if (hours != 0) {
-        len += (std.fmt.bufPrint(buf[len..], "{d}H", .{hours}) catch unreachable).len;
+        len += (std.mem.print(buf[len..], "{d}H", .{hours}) catch unreachable).len;
     }
     if (minutes != 0) {
-        len += (std.fmt.bufPrint(buf[len..], "{d}M", .{minutes}) catch unreachable).len;
+        len += (std.mem.print(buf[len..], "{d}M", .{minutes}) catch unreachable).len;
     }
     if (secs == 0 and nanos == 0 and len > 2) {
         return buf[0..len];
@@ -526,10 +526,10 @@ pub fn formatDuration(buf: []u8, seconds: i64, nanos: i32) []const u8 {
             buf[len + 1] = '0';
             len += 2;
         } else {
-            len += (std.fmt.bufPrint(buf[len..], "{d}", .{secs + 1}) catch unreachable).len;
+            len += (std.mem.print(buf[len..], "{d}", .{secs + 1}) catch unreachable).len;
         }
     } else {
-        len += (std.fmt.bufPrint(buf[len..], "{d}", .{secs}) catch unreachable).len;
+        len += (std.mem.print(buf[len..], "{d}", .{secs}) catch unreachable).len;
     }
 
     if (nanos > 0) {
@@ -537,7 +537,7 @@ pub fn formatDuration(buf: []u8, seconds: i64, nanos: i32) []const u8 {
         // A 10-digit value leading with '1' or '2' so the leading zeros of the
         // fraction are preserved; `pos` (the leading '1'/'2') becomes '.'.
         const frac: i64 = if (secs < 0) (2_000_000_000 - @as(i64, nanos)) else (@as(i64, nanos) + 1_000_000_000);
-        len += (std.fmt.bufPrint(buf[len..], "{d}", .{frac}) catch unreachable).len;
+        len += (std.mem.print(buf[len..], "{d}", .{frac}) catch unreachable).len;
         while (buf[len - 1] == '0') len -= 1; // strip trailing zeros
         buf[pos] = '.';
     }

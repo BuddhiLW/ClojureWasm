@@ -30,7 +30,7 @@
 # full-gate mode. scripts/check_gate_parity.sh enforces that this script and
 # run_gate.sh keep running the identical configuration.
 #
-# The gate has no external runtime dependency beyond Zig 0.16.0 and python3
+# The gate has no external runtime dependency beyond Zig 0.17.1 and python3
 # (one nREPL e2e uses a small python client); every Wasm fixture is a committed
 # .wasm, and the diff oracle is Zig-native (no JVM Clojure oracle in the gate).
 # The Zig package + build cache is preserved across CI runs (see ci.yml), so a

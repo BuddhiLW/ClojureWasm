@@ -384,7 +384,7 @@ fn loadCoreFiles(
         const text = file.source orelse (sourceText(rt, file.label) orelse return error.MissingBootstrapSource);
         try rt.registerSource(file.label, text);
         var reader = Reader.init(arena, text);
-        var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+        var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
         while (true) {
             const form_opt = try reader.read();
             const form = form_opt orelse break;
@@ -575,13 +575,13 @@ pub fn cacheArithIntrinsics(rt: *Runtime, env: *Env) void {
     inline for (std.meta.tags(intrinsic.ArithOp)) |op| {
         const name = intrinsic.coreName(op);
         const v: ?*env_mod.Var = if (core) |c| c.resolve(name) else null;
-        if (v) |p| rt.arith_vars[@intFromEnum(op)] = p;
+        if (v) |p| rt.arith_vars[@backingInt(op)] = p;
     }
     // Unary inc/dec intrinsics share the arith pristine flag.
     inline for (std.meta.tags(intrinsic.UnaryOp)) |op| {
         const name = intrinsic.unaryCoreName(op);
         const v: ?*env_mod.Var = if (core) |c| c.resolve(name) else null;
-        if (v) |p| rt.unary_vars[@intFromEnum(op)] = p;
+        if (v) |p| rt.unary_vars[@backingInt(op)] = p;
     }
     rt.core_arith_pristine = true;
 
@@ -589,7 +589,7 @@ pub fn cacheArithIntrinsics(rt: *Runtime, env: *Env) void {
     inline for (std.meta.tags(intrinsic.CollOp)) |op| {
         const name = intrinsic.collCoreName(op);
         const v: ?*env_mod.Var = if (core) |c| c.resolve(name) else null;
-        if (v) |p| rt.coll_vars[@intFromEnum(op)] = p;
+        if (v) |p| rt.coll_vars[@backingInt(op)] = p;
     }
     rt.core_coll_pristine = true;
 

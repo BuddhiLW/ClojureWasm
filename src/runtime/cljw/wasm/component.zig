@@ -133,6 +133,13 @@ fn writeWitType(w: *std.Io.Writer, ty: WitType) anyerror!void {
         },
         .own => |i| try w.print("own<{d}>", .{i}),
         .borrow => |i| try w.print("borrow<{d}>", .{i}),
+        .map => |m| {
+            try w.writeAll("map<");
+            try writeWitType(w, m.key.*);
+            try w.writeAll(", ");
+            try writeWitType(w, m.value.*);
+            try w.writeAll(">");
+        },
     }
 }
 
@@ -336,6 +343,10 @@ fn lower(rt: *Runtime, scratch: std.mem.Allocator, v: Value, ty: WitType, loc: S
         },
         .own => return .{ .own = try rawResourceHandle(v, owner, loc) },
         .borrow => return .{ .borrow = try rawResourceHandle(v, owner, loc) },
+        // zwasm v2.12.1 resolves WIT `map<k, v>` (v2.7.0 refused it as an
+        // unsupported type). ADR-0135 has no Clojure shape for it yet, so the
+        // param is refused loudly rather than guessed.
+        .map => return error_catalog.raise(.feature_not_supported, loc, .{ .name = "wasm/component-invoke: a WIT map param" }),
         // The tagged-vector shapes ADR-0135 amendment 2 settled, in the LOWER
         // direction: `[:ok v]` / `[:err e]` and `[:case-name payload]`, payload
         // slot optional. Both were `feature_not_supported`, so the shapes the
@@ -502,13 +513,13 @@ var resource_descriptor: type_descriptor.TypeDescriptor = .{
 /// GC must RELOCATE state[0], not just mark [ref: .dev/gc_rooting.md §H].
 fn resourceTrace(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const ch: Value = @enumFromInt(state[0]);
+    const ch: Value = @fromBackingInt(state[0]);
     if (ch.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 
 /// Wrap an `own` handle as a GC-resource value rooting `component_handle`.
 fn makeResourceHandle(rt: *Runtime, component_handle: Value, handle: u32) anyerror!Value {
-    return host_instance.alloc(rt, &resource_descriptor, .{ @intFromEnum(component_handle), handle, 0, 0 });
+    return host_instance.alloc(rt, &resource_descriptor, .{ @backingInt(component_handle), handle, 0, 0 });
 }
 
 /// True iff `v` is a component resource wrapper.
@@ -537,7 +548,7 @@ fn rawResourceHandle(v: Value, owner: Value, loc: SourceLocation) anyerror!u32 {
     if (!isResourceHandle(v)) return error_catalog.raise(.wasm_resource_expected, loc, .{});
     const inst = host_instance.asHostInstance(v);
     if (inst.state[2] != 0) return error_catalog.raise(.wasm_resource_dropped, loc, .{});
-    if (inst.state[0] != @intFromEnum(owner)) return error_catalog.raise(.wasm_resource_foreign, loc, .{});
+    if (inst.state[0] != @backingInt(owner)) return error_catalog.raise(.wasm_resource_foreign, loc, .{});
     return @intCast(inst.state[1]);
 }
 
@@ -554,7 +565,7 @@ pub fn resourceDropFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceL
         return error_catalog.raise(.wasm_opts_invalid, loc, .{ .detail = "wasm/resource-drop expects a component resource handle" });
     const inst = host_instance.asHostInstance(args[0]);
     if (inst.state[2] != 0) return Value.nil_val; // already dropped — idempotent.
-    const comp_handle: Value = @enumFromInt(inst.state[0]);
+    const comp_handle: Value = @fromBackingInt(inst.state[0]);
     if (comp_handle.tag() != .host_instance or
         host_instance.asHostInstance(comp_handle).descriptor != &component_descriptor)
         return error_catalog.raise(.wasm_opts_invalid, loc, .{ .detail = "resource handle's owning component is not a loaded component" });
@@ -640,6 +651,7 @@ fn witTypeHoldsResource(ty: WitType) bool {
         } else false,
         .result => |r| (r.ok != null and witTypeHoldsResource(r.ok.?.*)) or
             (r.err != null and witTypeHoldsResource(r.err.?.*)),
+        .map => |m| witTypeHoldsResource(m.key.*) or witTypeHoldsResource(m.value.*),
         .prim, .enum_, .flags => false,
     };
 }
@@ -665,8 +677,9 @@ fn invokeWithSig(rt: *Runtime, opened: *comp.Opened, sig: anytype, fname: []cons
     defer arena.deinit();
     // Scalar-sized calls lower entirely on the stack; only a large payload
     // (long string / list) reaches the arena's heap.
-    var sfa = std.heap.stackFallback(512, arena.allocator());
-    const scratch = sfa.get();
+    var sfa_buf: [512]u8 = undefined;
+    var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, arena.allocator());
+    const scratch = sfa.allocator();
 
     const in = try scratch.alloc(ComponentValue, call_args.len);
     for (call_args, sig.params, 0..) |a, p, i| in[i] = try lower(rt, scratch, a, p.ty, loc, component_handle);
@@ -823,7 +836,7 @@ pub fn componentCallFn(rt: *Runtime, env: *Env, args: []const Value, loc: Source
     const comp_handle = if (isResourceHandle(args[0])) blk: {
         const inst = host_instance.asHostInstance(args[0]);
         if (inst.state[2] != 0) return error_catalog.raise(.wasm_resource_dropped, loc, .{});
-        break :blk @as(Value, @enumFromInt(inst.state[0]));
+        break :blk @as(Value, @fromBackingInt(inst.state[0]));
     } else args[0];
     if (comp_handle.tag() != .host_instance or
         host_instance.asHostInstance(comp_handle).descriptor != &component_descriptor)

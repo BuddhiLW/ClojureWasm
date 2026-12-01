@@ -174,12 +174,12 @@ pub fn jailResolve(alloc: std.mem.Allocator, root: ?[]const u8, path: []const u8
     if (std.mem.findScalar(u8, path, 0) != null or std.mem.findScalar(u8, r, 0) != null)
         return error.FsJailEscape;
     if (!std.Io.Dir.path.isAbsolute(r)) return error.FsJailEscape;
-    const root_abs = try std.Io.Dir.path.resolvePosix(alloc, &.{r});
+    const root_abs = try std.Io.Dir.path.resolveAllocPosix(alloc, &.{r});
     defer alloc.free(root_abs);
-    // An absolute `path` makes resolvePosix reset to it, so it falls out of the
+    // An absolute `path` makes resolveAllocPosix reset to it, so it falls out of the
     // root and the containment check below rejects it (= absolute paths outside
     // the root are denied; an absolute path inside resolves to within and is ok).
-    const full = try std.Io.Dir.path.resolvePosix(alloc, &.{ root_abs, path });
+    const full = try std.Io.Dir.path.resolveAllocPosix(alloc, &.{ root_abs, path });
     if (!withinRoot(full, root_abs)) {
         alloc.free(full);
         return error.FsJailEscape;

@@ -331,6 +331,20 @@ const dual_engine_wasm = [_]u8{
     0x00, 0x00, 0xfd, 0x1b, 0x00, 0x0b,
 };
 
+// (module
+//   (func (export "add") (param i32 i32) (result i32) local.get 0 local.get 1 i32.add))
+// `dual_engine_wasm` without its SIMD export. Since zwasm #597 (v2.10.0) the
+// interpreter refuses at instantiation a module holding an op it does not
+// execute, so the interp side of a GPR check needs a module with no v128 op.
+const gpr_only_wasm = [_]u8{
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+    0x01, 0x07, 0x01, 0x60, 0x02, 0x7f, 0x7f, 0x01,
+    0x7f, 0x03, 0x02, 0x01, 0x00, 0x07, 0x07, 0x01,
+    0x03, 0x61, 0x64, 0x64, 0x00, 0x00, 0x0a, 0x09,
+    0x01, 0x07, 0x00, 0x20, 0x00, 0x20, 0x01, 0x6a,
+    0x0b,
+};
+
 fn invokeAdd(loaded: *Loaded, a: i32, b: i32) !i32 {
     var in = [_]Value{ Value.fromI32(a), Value.fromI32(b) };
     var out = [_]Value{Value.fromI32(0)};
@@ -347,7 +361,7 @@ fn invokeLane0(loaded: *Loaded) !i32 {
 test "dual-engine: jit==interp on GPR export; SIMD (v128) is JIT-only in zwasm" {
     const alloc = std.testing.allocator;
 
-    const interp = try load(alloc, &dual_engine_wasm, .{ .engine = .interp });
+    const interp = try load(alloc, &gpr_only_wasm, .{ .engine = .interp });
     defer {
         interp.deinit();
         alloc.destroy(interp);
@@ -358,7 +372,7 @@ test "dual-engine: jit==interp on GPR export; SIMD (v128) is JIT-only in zwasm" 
         alloc.destroy(jit);
     }
 
-    // GPR multi-arg export: byte-identical on both engines — the F-012 differential
+    // GPR multi-arg export: byte-identical on both engines, the F-012 differential
     // discipline applied to engine choice (zwasm ADR-0200 adoption / north-star gap II×III).
     try std.testing.expectEqual(@as(i32, 5), try invokeAdd(interp, 2, 3));
     try std.testing.expectEqual(@as(i32, 5), try invokeAdd(jit, 2, 3));
@@ -366,16 +380,19 @@ test "dual-engine: jit==interp on GPR export; SIMD (v128) is JIT-only in zwasm" 
     // SIMD (v128) body executes JIT-compiled and crosses the scalar boundary → 42.
     try std.testing.expectEqual(@as(i32, 42), try invokeLane0(jit));
 
-    // zwasm's interpreter has no v128 dispatch handler (interp/dispatch.zig only
-    // registers scalar opcodes), so the same SIMD body traps Unreachable on
-    // .interp — SIMD is JIT-only in the pinned zwasm. Lock the gap: if zwasm later
-    // wires interp SIMD this flips and forces a conscious update (and the dual-engine
-    // diff oracle can then cover SIMD too). Reported upstream via from_cljw_02.
-    if (invokeLane0(interp)) |_| {
-        return error.TestExpectedSimdTrapOnInterp;
+    // zwasm's interpreter executes no v128 op, so SIMD is JIT-only in the pinned
+    // zwasm. Up to v2.9 the SIMD body trapped at call time; since #597 (v2.10.0)
+    // the interpreter refuses the whole module at instantiation and names the op.
+    // Lock the gap: if zwasm later wires interp SIMD this load succeeds and forces
+    // a conscious update (and the dual-engine diff oracle can then cover SIMD too).
+    // Reported upstream via from_cljw_02.
+    if (load(alloc, &dual_engine_wasm, .{ .engine = .interp })) |simd_interp| {
+        simd_interp.deinit();
+        alloc.destroy(simd_interp);
+        return error.TestExpectedSimdRefusedOnInterp;
     } else |_| {
-        // Expected: SIMD is JIT-only in zwasm (interp has no v128 dispatch
-        // handler), confirmed intentional via to_cljw_03 — the interp body traps.
+        // Expected: SIMD is JIT-only in zwasm, confirmed intentional via
+        // to_cljw_03; the interpreter refuses the module.
     }
 }
 
@@ -519,7 +536,7 @@ test "dual-engine: a zero-result export traps on the JIT beyond a narrow window 
 test "exportSig resolves a name once per instance on either engine; the cache dies with the box" {
     const alloc = std.testing.allocator;
     inline for (.{ EngineKind.interp, EngineKind.jit }) |kind| {
-        const loaded = try load(alloc, &dual_engine_wasm, .{ .engine = kind });
+        const loaded = try load(alloc, &gpr_only_wasm, .{ .engine = kind });
         defer {
             loaded.deinit();
             alloc.destroy(loaded);

@@ -369,7 +369,7 @@ fn decimal64ToF64(neg: bool, q: u128, sticky: bool, scale: i64) f64 {
     const half = p / 2;
     if (lo > half or (lo == half and (sticky or hi % 2 == 1))) hi += 1;
     var buf: [64]u8 = undefined;
-    const txt = std.fmt.bufPrint(&buf, "{s}{d}e{d}", .{ if (neg) "-" else "", hi, @as(i64, k) - scale }) catch unreachable;
+    const txt = std.mem.print(&buf, "{s}{d}e{d}", .{ if (neg) "-" else "", hi, @as(i64, k) - scale }) catch unreachable;
     return std.fmt.parseFloat(f64, txt) catch unreachable;
 }
 

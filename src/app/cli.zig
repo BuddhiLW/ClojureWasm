@@ -131,7 +131,7 @@ pub fn dispatch(init: std.process.Init) !void {
     const cljw_path = init.environ_map.get("CLJW_PATH");
     const fs_jail_root = init.environ_map.get("CLJW_FS_ROOT");
     const git_cache_base: ?[]const u8 = init.environ_map.get("CLJW_HOME") orelse
-        if (init.environ_map.get("HOME")) |h| try std.fmt.allocPrint(arena, "{s}/.cljw", .{h}) else null;
+        if (init.environ_map.get("HOME")) |h| try arena.print("{s}/.cljw", .{h}) else null;
 
     // Subcommand routing (ADR-0048) — peek the first positional and
     // route when it matches.

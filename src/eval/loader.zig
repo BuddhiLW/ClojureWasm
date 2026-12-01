@@ -98,7 +98,7 @@ fn loadTopLevelForm(
     root_set.beginAnalysis(&af, rt.gc.infra);
     defer root_set.endAnalysisPersist(&af, &rt.gc);
     const node = try analyzeForm(arena, rt, env, null, form, macro_table);
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     _ = try driver.evalForm(rt, env, &locals, arena, node);
     if (from_filesystem) {
         if (rt.build_chunk_sink) |sink| {
@@ -132,7 +132,7 @@ pub fn loadSource(rt: *Runtime, env: *Env, label: []const u8, source: []const u8
 
     var reader = Reader.init(arena, text);
     reader.file_name = name;
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     // Only the last form's value is returned, and between one eval and the
     // next only the reader runs (arena Forms, no GC allocation), so `result`
     // needs no root.

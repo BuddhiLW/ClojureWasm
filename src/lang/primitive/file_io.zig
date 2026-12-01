@@ -36,7 +36,7 @@ fn coerceToPath(rt: *Runtime, v: Value) ?[]const u8 {
         const td = rt.types.get("java.io.File") orelse return null;
         const hi = host_instance.asHostInstance(v);
         if (hi.descriptor == td) {
-            const path_val: Value = @enumFromInt(hi.state[0]);
+            const path_val: Value = @fromBackingInt(hi.state[0]);
             return string_collection.asString(path_val);
         }
     }

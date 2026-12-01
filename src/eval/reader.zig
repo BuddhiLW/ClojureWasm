@@ -343,7 +343,7 @@ pub const Reader = struct {
         }
         const dec = acc.toString(self.allocator, 10, .lower) catch return error.OutOfMemory;
         const digits = if (neg)
-            std.fmt.allocPrint(self.allocator, "-{s}", .{dec}) catch return error.OutOfMemory
+            self.allocator.print("-{s}", .{dec}) catch return error.OutOfMemory
         else
             dec;
         return Form{ .data = .{ .big_int_literal = digits }, .location = loc };
@@ -631,9 +631,9 @@ pub const Reader = struct {
     /// `rest__<id>#` for `%&` (`n` null).
     fn fnLitParam(self: *Reader, n: ?usize, id: u32) ReadError![]const u8 {
         const name = if (n) |pos|
-            std.fmt.allocPrint(self.allocator, "p{d}__{d}#", .{ pos, id })
+            self.allocator.print("p{d}__{d}#", .{ pos, id })
         else
-            std.fmt.allocPrint(self.allocator, "rest__{d}#", .{id});
+            self.allocator.print("rest__{d}#", .{id});
         return name catch error.OutOfMemory;
     }
 

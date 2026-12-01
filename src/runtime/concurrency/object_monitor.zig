@@ -31,7 +31,7 @@ const Held = struct { obj: ?*HeapHeader = null, count: u32 = 0 };
 /// deep. NOT a GC root source — the locked object is already a root via the
 /// `EvalFrame` operand-stack/locals walk (ADR-0091) for the body's duration;
 /// the held-set only counts re-entries so a release at depth>1 does not unlock.
-threadlocal var held: [HELD_CAP]Held = [_]Held{.{}} ** HELD_CAP;
+threadlocal var held: [HELD_CAP]Held = @splat(.{});
 
 fn findHeld(hdr: *HeapHeader) ?*Held {
     for (&held) |*h| {

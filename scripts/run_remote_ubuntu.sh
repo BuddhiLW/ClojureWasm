@@ -21,7 +21,7 @@
 #     `origin` pointing at `https://github.com/clojurewasm/ClojureWasm`.
 #   - Nix (Determinate Systems installer) on ubuntunote so
 #     `nix develop` reads the project's `flake.nix` and provides
-#     Zig 0.16.0.
+#     Zig 0.17.1.
 #
 # Failure attribution: each remote step (preflight / sync /
 # gate) emits a labelled `[run_remote_ubuntu] FAIL: <step>` line

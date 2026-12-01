@@ -93,20 +93,20 @@ pub const Signature = struct {
     /// of return type above the 14 argument fields.
     pub fn pack(sig: Signature) u64 {
         var w: u64 = 0;
-        for (sig.args[0..sig.argc], 0..) |t, i| w |= @as(u64, @intFromEnum(t)) << @intCast(3 * i);
+        for (sig.args[0..sig.argc], 0..) |t, i| w |= @as(u64, @backingInt(t)) << @intCast(3 * i);
         w |= @as(u64, sig.argc) << (3 * MAX_ARGS);
-        w |= @as(u64, @intFromEnum(sig.ret)) << (3 * MAX_ARGS + 4);
+        w |= @as(u64, @backingInt(sig.ret)) << (3 * MAX_ARGS + 4);
         return w;
     }
 
     pub fn unpack(w: u64) Signature {
         var sig: Signature = .{
             .argc = @intCast((w >> (3 * MAX_ARGS)) & 0xF),
-            .ret = @enumFromInt(@as(u3, @truncate(w >> (3 * MAX_ARGS + 4)))),
+            .ret = @fromBackingInt(@as(u3, @truncate(w >> (3 * MAX_ARGS + 4)))),
             .args = undefined,
         };
         @memset(&sig.args, .void);
-        for (0..sig.argc) |i| sig.args[i] = @enumFromInt(@as(u3, @truncate(w >> @intCast(3 * i))));
+        for (0..sig.argc) |i| sig.args[i] = @fromBackingInt(@as(u3, @truncate(w >> @intCast(3 * i))));
         return sig;
     }
 
@@ -197,11 +197,11 @@ test "a signature packs into one word and unpacks unchanged" {
 }
 
 test "signature limits: seven integer-class args, nine doubles, void arg, bytes return" {
-    try testing.expectEqual(SignatureError.too_many_int_args, Signature.init(&(.{.int} ** 7), .int).err);
-    try testing.expectEqual(SignatureError.too_many_double_args, Signature.init(&(.{.double} ** 9), .int).err);
+    try testing.expectEqual(SignatureError.too_many_int_args, Signature.init(&@as([7]Type, @splat(.int)), .int).err);
+    try testing.expectEqual(SignatureError.too_many_double_args, Signature.init(&@as([9]Type, @splat(.double)), .int).err);
     try testing.expectEqual(SignatureError.void_argument, Signature.init(&.{.void}, .int).err);
     try testing.expectEqual(SignatureError.bytes_return, Signature.init(&.{}, .bytes).err);
-    const max = Signature.init(&(.{.long} ** 6 ++ .{.double} ** 8), .void).ok;
+    const max = Signature.init(&(@as([6]Type, @splat(.long)) ++ @as([8]Type, @splat(.double))), .void).ok;
     try testing.expectEqual(@as(u8, 14), Signature.unpack(max.pack()).argc);
 }
 

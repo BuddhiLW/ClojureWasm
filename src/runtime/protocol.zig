@@ -13,7 +13,6 @@ const std = @import("std");
 const value = @import("value/value.zig");
 const Value = value.Value;
 const HeapHeader = value.HeapHeader;
-const HeapTag = value.HeapTag;
 const Runtime = @import("runtime.zig").Runtime;
 const td_mod = @import("type_descriptor.zig");
 const TypeDescriptor = td_mod.TypeDescriptor;

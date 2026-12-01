@@ -48,7 +48,7 @@ const sub_vector_mod = @import("../../runtime/collection/sub_vector.zig");
 pub const ArithOp = enum { add, sub, mul, lt, le, gt, ge, eq, mod, rem, quot, ne };
 
 /// Stable index into `Runtime.arith_vars` (the per-op cached canonical Var).
-pub const arith_count = @typeInfo(ArithOp).@"enum".fields.len;
+pub const arith_count = @typeInfo(ArithOp).@"enum".field_names.len;
 
 /// The `clojure.core` symbol each op resolves to (bootstrap caches these).
 pub fn coreName(op: ArithOp) []const u8 {
@@ -222,7 +222,7 @@ pub fn recognize(rt: *const Runtime, var_ptr: *const env_mod.Var) ?Opcode {
     for (rt.arith_vars, 0..) |cached, i| {
         const pv = cached orelse continue;
         if (@intFromPtr(pv) == @intFromPtr(var_ptr)) {
-            return toOpcode(@enumFromInt(i));
+            return toOpcode(@fromBackingInt(@intCast(i)));
         }
     }
     return null;
@@ -251,7 +251,7 @@ pub fn unaryCoreName(op: UnaryOp) []const u8 {
 pub fn recognizeUnary(rt: *const Runtime, var_ptr: *const env_mod.Var) ?UnaryOp {
     for (rt.unary_vars, 0..) |cached, i| {
         const pv = cached orelse continue;
-        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @enumFromInt(i);
+        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @fromBackingInt(@intCast(i));
     }
     return null;
 }
@@ -292,7 +292,7 @@ pub inline fn fastUnary(op: UnaryOp, a: Value) ?Value {
 /// `Runtime.coll_vars` (0=get, 1=nth).
 pub const CollOp = enum { get, nth };
 
-pub const coll_count = @typeInfo(CollOp).@"enum".fields.len;
+pub const coll_count = @typeInfo(CollOp).@"enum".field_names.len;
 
 /// The `clojure.core` symbol each collection op resolves to (bootstrap caches).
 pub fn collCoreName(op: CollOp) []const u8 {
@@ -315,7 +315,7 @@ pub fn collOpcode(op: CollOp) Opcode {
 pub fn recognizeColl(rt: *const Runtime, var_ptr: *const env_mod.Var) ?CollOp {
     for (rt.coll_vars, 0..) |cached, i| {
         const pv = cached orelse continue;
-        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @enumFromInt(i);
+        if (@intFromPtr(pv) == @intFromPtr(var_ptr)) return @fromBackingInt(@intCast(i));
     }
     return null;
 }

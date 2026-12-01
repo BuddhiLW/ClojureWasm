@@ -47,7 +47,7 @@ const gc_heap_mod = @import("../../gc/gc_heap.zig");
 var ts_descriptor: ?*const type_descriptor.TypeDescriptor = null;
 
 fn setOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 /// Print hook (D-468): a java.util.TreeSet prints by content like clj (`#{1 2}`,
 /// sorted) — its backing native sorted-set IS the printable Value.
@@ -56,7 +56,7 @@ fn printContent(rt: *Runtime, recv: Value) anyerror!Value {
     return setOf(recv);
 }
 fn storeSet(recv: Value, s: Value) void {
-    host_instance.setState(recv, 0, @intFromEnum(s));
+    host_instance.setState(recv, 0, @backingInt(s));
 }
 fn isTreeSet(v: Value) bool {
     return v.tag() == .host_instance and host_instance.asHostInstance(v).descriptor == ts_descriptor;
@@ -64,7 +64,7 @@ fn isTreeSet(v: Value) bool {
 
 fn allocWith(rt: *Runtime, s: Value) !Value {
     const td = ts_descriptor orelse return error.NoVTable;
-    return host_instance.alloc(rt, td, .{ @intFromEnum(s), 0, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(s), 0, 0, 0 });
 }
 
 /// `(java.util.TreeSet.)` — empty. `(TreeSet. coll)` — seed from a vector (conjSet
@@ -221,7 +221,7 @@ fn countImpl(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
 /// [ref: .dev/gc_rooting.md §H].
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const s: Value = @enumFromInt(state[0]);
+    const s: Value = @fromBackingInt(state[0]);
     if (s.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 

@@ -547,7 +547,7 @@ fn setEqual(rt: *Runtime, env: *Env, a: Value, b: Value) anyerror!bool {
 /// keys: lazy / range (cannot realize rt-free) and deftype instances.
 pub fn keyEqValue(a: Value, b: Value) bool {
     // IEEE NaN is never equal to itself, including as a map/set key.
-    if (@intFromEnum(a) == @intFromEnum(b)) {
+    if (@backingInt(a) == @backingInt(b)) {
         if (a.tag() == .float and std.math.isNan(a.asFloat())) return false;
         return true;
     }
@@ -949,7 +949,7 @@ pub fn valueHash(v: Value) u32 {
             const inst = v.decodePtr(*const td_mod.TypedInstance);
             if (inst.descriptor.kind == .defrecord) break :blk typedInstanceHash(inst);
             if (temporalKindOf(v)) |k| break :blk k.hash(v);
-            break :blk hash.hashLong(@bitCast(@intFromEnum(v)));
+            break :blk hash.hashLong(@bitCast(@backingInt(v)));
         },
         // Numeric heap types hash BY VALUE (D-205) — without these they fell
         // to the `else` pointer-bits hash, which is non-deterministic AND
@@ -984,7 +984,7 @@ pub fn valueHash(v: Value) u32 {
                 break :blk @bitCast(31 *% hash.javaBigIntegerHashCodeI64(u) +% d.norm_scale);
             break :blk 31 *% big_int.managedHash(d.norm_unscaled.m) +% hash.hashInt(d.norm_scale);
         },
-        else => hash.hashLong(@bitCast(@intFromEnum(v))),
+        else => hash.hashLong(@bitCast(@backingInt(v))),
     };
 }
 
@@ -1175,7 +1175,7 @@ fn seqHash(v: Value) u32 {
     // key — identity hash, consistent with seqKeyEq's identity fallback. The
     // rt-aware key path (hashDispatch) realizes such a key first so this
     // fallback is unreachable during evaluation (D-432/D-408).
-    return seqHashChecked(v) orelse hash.hashLong(@bitCast(@intFromEnum(v)));
+    return seqHashChecked(v) orelse hash.hashLong(@bitCast(@backingInt(v)));
 }
 
 /// Element-wise equality of two sequential keys (vector / list, any
@@ -1200,7 +1200,7 @@ fn seqKeyEq(a: Value, b: Value) bool {
     // An unrealizable lazy tail ⇒ the prefix compare is inconclusive — fall back
     // to identity (the lazy-key residual). The rt-aware key path realizes both
     // operands first so this fallback is unreachable during evaluation.
-    return seqKeyEqChecked(a, b) orelse (@intFromEnum(a) == @intFromEnum(b));
+    return seqKeyEqChecked(a, b) orelse (@backingInt(a) == @backingInt(b));
 }
 
 /// `(= a b)` semantics. See module docstring + ADR-0052.
@@ -1211,7 +1211,7 @@ pub fn valueEqual(rt: *Runtime, env: *Env, a: Value, b: Value) anyerror!bool {
     //    even bit-identical — fall through to the IEEE float compare below.
     //    Map/set key equality also keeps NaN unequal: even
     //    `(contains? #{##NaN} ##NaN)` is false on the JVM.
-    if (@intFromEnum(a) == @intFromEnum(b)) {
+    if (@backingInt(a) == @backingInt(b)) {
         if (a.tag() == .float and std.math.isNan(a.asFloat())) return false;
         return true;
     }

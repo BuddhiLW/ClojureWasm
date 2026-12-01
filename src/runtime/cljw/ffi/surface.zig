@@ -100,7 +100,7 @@ fn openHandle(rt: *Runtime, lib: Value) !*anyopaque {
 /// A NUL-terminated copy of a string argument, owned by `gpa`.
 fn symbolName(rt: *Runtime, v: Value, index: usize) ![:0]u8 {
     if (!v.isString()) return failArgType(rt, index, "string");
-    return rt.gpa.dupeZ(u8, string_mod.asString(v));
+    return rt.gpa.dupeSentinel(u8, string_mod.asString(v), 0);
 }
 
 /// The address `v` names: nil is 0, an integer is taken as unsigned.
@@ -175,7 +175,7 @@ fn typeOf(rt: *Runtime, callee: Callee, callee_v: Value, v: Value) !abi.Type {
         const kw = keyword_mod.asKeyword(v);
         if (kw.ns == null) if (abi.Type.fromName(kw.name)) |t| return t;
         var buf: [96]u8 = undefined;
-        return failSignature(rt, callee, callee_v, std.fmt.bufPrint(&buf, "unknown type :{s}", .{kw.name}) catch "unknown type");
+        return failSignature(rt, callee, callee_v, std.mem.print(&buf, "unknown type :{s}", .{kw.name}) catch "unknown type");
     }
     return failSignature(rt, callee, callee_v, "a type must be a keyword");
 }

@@ -98,7 +98,7 @@ fn subseqImpl(rt: *Runtime, env: *Env, args: []const Value, ascending: bool, nam
 fn isCoreTest(env: *Env, test_fn: Value, fn_name: []const u8) bool {
     const core_ns = env.findNs("clojure.core") orelse return false;
     const v = core_ns.resolve(fn_name) orelse return false;
-    return @intFromEnum(v.deref()) == @intFromEnum(test_fn);
+    return @backingInt(v.deref()) == @backingInt(test_fn);
 }
 
 /// clj core.clj's `mk-bound-fn` as a struct: include(e) =

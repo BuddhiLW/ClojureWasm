@@ -49,7 +49,7 @@ pub const HeapHeader = extern struct {
     };
 
     pub fn init(heap_tag_v: HeapTag) HeapHeader {
-        return .{ .tag = @intFromEnum(heap_tag_v), .flags = .{} };
+        return .{ .tag = @backingInt(heap_tag_v), .flags = .{} };
     }
 };
 

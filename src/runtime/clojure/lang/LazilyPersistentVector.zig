@@ -17,7 +17,6 @@ const Env = @import("../../env.zig").Env;
 const SourceLocation = @import("../../error/info.zig").SourceLocation;
 const error_catalog = @import("../../error/catalog.zig");
 const java_array = @import("../../collection/java_array.zig");
-const vector_mod = @import("../../collection/vector.zig");
 
 /// `(clojure.lang.LazilyPersistentVector/createOwning arr)` — a vector of the
 /// array's elements, in order; `[]` for an empty array. A non-array raises.

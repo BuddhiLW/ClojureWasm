@@ -50,7 +50,7 @@ const path = std.Io.Dir.path;
 var file_descriptor: ?*const type_descriptor.TypeDescriptor = null;
 
 fn pathValOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 fn pathOf(recv: Value) []const u8 {
     return string_mod.asString(pathValOf(recv));
@@ -69,7 +69,7 @@ fn allocFile(rt: *Runtime, path_val: Value) !Value {
     // `.isDirectory` false). No collection inside the region keeps it alive.
     rt.gc.enterFabrication();
     defer rt.gc.exitFabrication();
-    return host_instance.alloc(rt, td, .{ @intFromEnum(path_val), 0, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(path_val), 0, 0, 0 });
 }
 
 /// Java `UnixFileSystem.normalize`, applied at construction so the STORED path
@@ -180,8 +180,9 @@ fn isAbsolute(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation)
 
 /// Process cwd path (D-357): `std.process.currentPathAlloc` is the Zig 0.16
 /// io-model accessor (the removed `getCwd`/`realpath` were renamed to
-/// `currentPath`). Caller frees.
-fn cwdAlloc(rt: *Runtime, loc: SourceLocation) anyerror![]u8 {
+/// `currentPath`). Caller frees. Zig 0.17 returns it NUL-terminated; the
+/// sentinel type is kept so `free` releases the length that was allocated.
+fn cwdAlloc(rt: *Runtime, loc: SourceLocation) anyerror![:0]u8 {
     return std.process.currentPathAlloc(rt.io, rt.gpa) catch
         return error_catalog.raise(.file_io_error, loc, .{ .op = "getAbsolutePath", .path = ".", .detail = "cannot read the current directory" });
 }
@@ -209,11 +210,11 @@ fn getCanonicalPath(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLoc
     try error_catalog.checkArity("getCanonicalPath", args, 1, loc);
     const p = pathOf(args[0]);
     const abs = if (path.isAbsolutePosix(p))
-        try path.resolvePosix(rt.gpa, &.{p})
+        try path.resolveAllocPosix(rt.gpa, &.{p})
     else blk: {
         const cwd = try cwdAlloc(rt, loc);
         defer rt.gpa.free(cwd);
-        break :blk try path.resolvePosix(rt.gpa, &.{ cwd, p });
+        break :blk try path.resolveAllocPosix(rt.gpa, &.{ cwd, p });
     };
     defer rt.gpa.free(abs);
     return string_mod.alloc(rt, abs);
@@ -340,7 +341,7 @@ fn createTempFile(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocat
     const base: u64 = @intCast(clock.nanoTime(rt.io));
     var attempt: u64 = 0;
     while (attempt < 100) : (attempt += 1) {
-        const candidate = try std.fmt.allocPrint(rt.gpa, "{s}/{s}{d}{s}", .{ tmpdir, prefix, base + attempt, suffix });
+        const candidate = try rt.gpa.print("{s}/{s}{d}{s}", .{ tmpdir, prefix, base + attempt, suffix });
         defer rt.gpa.free(candidate);
         const j = try jailed(rt, candidate, "createTempFile", loc);
         defer if (j) |x| rt.gpa.free(x);
@@ -422,7 +423,7 @@ fn listFiles(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
 /// [ref: .dev/gc_rooting.md §H, debt D-318].
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const pv: Value = @enumFromInt(state[0]);
+    const pv: Value = @fromBackingInt(state[0]);
     if (pv.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 

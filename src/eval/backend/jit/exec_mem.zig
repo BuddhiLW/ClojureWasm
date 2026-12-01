@@ -188,7 +188,7 @@ pub fn cmpRegX(rn: u5, rm: u5) u32 {
 /// the target. A backward loop branch passes a negative offset.
 pub fn bCond(cond: Cond, imm19: i19) u32 {
     const off: u32 = @as(u19, @bitCast(imm19));
-    return 0x54000000 | (off << 5) | @intFromEnum(cond);
+    return 0x54000000 | (off << 5) | @backingInt(cond);
 }
 
 /// `UBFM Xd, Xn, #immr, #imms` (64-bit, sf=1 N=1). Base 0xD3400000. `LSR` is the
@@ -266,7 +266,7 @@ test "exec_mem: fixnum unbox (SBFX) + rebox (MOVK tag) round-trip vs value.zig" 
 
     const cases = [_]i64{ 0, 42, -5, 1, -1, nb.NB_I48_MAX, nb.NB_I48_MIN };
     for (cases) |k| {
-        const boxed: u64 = @intFromEnum(Value.initInteger(k));
+        const boxed: u64 = @backingInt(Value.initInteger(k));
         // JIT unbox == value.zig's asInteger (the deopt-free fixnum path).
         try std.testing.expectEqual(k, unbox(boxed));
         // JIT rebox of the in-range int == value.zig's boxed encoding.
@@ -363,17 +363,17 @@ test "exec_mem: deopt arm — fixnum tag-check + i48-overflow range-check (F-005
     const f = try buf.finalize(*const fn (u64, u64) callconv(.c) Ret);
 
     // ok: 40 + 2 = 42, both fixnum, fits i48.
-    const ok = f(@intFromEnum(Value.initInteger(40)), @intFromEnum(Value.initInteger(2)));
+    const ok = f(@backingInt(Value.initInteger(40)), @backingInt(Value.initInteger(2)));
     try std.testing.expectEqual(@as(u64, 0), ok.status);
-    try std.testing.expectEqual(@intFromEnum(Value.initInteger(42)), ok.value);
+    try std.testing.expectEqual(@backingInt(Value.initInteger(42)), ok.value);
     // ok: negatives.
-    const okn = f(@intFromEnum(Value.initInteger(5)), @intFromEnum(Value.initInteger(-12)));
+    const okn = f(@backingInt(Value.initInteger(5)), @backingInt(Value.initInteger(-12)));
     try std.testing.expectEqual(@as(u64, 0), okn.status);
-    try std.testing.expectEqual(@intFromEnum(Value.initInteger(-7)), okn.value);
+    try std.testing.expectEqual(@backingInt(Value.initInteger(-7)), okn.value);
     // deopt: non-fixnum operand (nil).
-    const dn = f(@intFromEnum(Value.initInteger(40)), @intFromEnum(Value.nil_val));
+    const dn = f(@backingInt(Value.initInteger(40)), @backingInt(Value.nil_val));
     try std.testing.expectEqual(@as(u64, 1), dn.status);
     // deopt: i48 overflow (MAX + 1 leaves the i48 window → VM auto-promotes to BigInt).
-    const dov = f(@intFromEnum(Value.initInteger(nb.NB_I48_MAX)), @intFromEnum(Value.initInteger(1)));
+    const dov = f(@backingInt(Value.initInteger(nb.NB_I48_MAX)), @backingInt(Value.initInteger(1)));
     try std.testing.expectEqual(@as(u64, 1), dov.status);
 }

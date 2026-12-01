@@ -124,7 +124,7 @@ pub const Quant = struct { child: *Node, greedy: bool = true };
 /// ASCII-only: POSIX `\p{Alpha}`-style names are supported, but
 /// Unicode category `\p{L}` / script names are not.
 pub const CharClass = struct {
-    bits: [32]u8 = [_]u8{0} ** 32,
+    bits: [32]u8 = @splat(0),
 
     pub fn set(self: *CharClass, b: u8) void {
         self.bits[b >> 3] |= @as(u8, 1) << @intCast(b & 7);

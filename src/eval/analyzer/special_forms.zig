@@ -113,7 +113,7 @@ pub fn constructInstance(
 ) anyerror!Value {
     if (definer_ns.len != 0) {
         var qbuf: [512]u8 = undefined;
-        if (std.fmt.bufPrint(&qbuf, "{s}.{s}", .{ definer_ns, type_name })) |qualified| {
+        if (std.mem.print(&qbuf, "{s}.{s}", .{ definer_ns, type_name })) |qualified| {
             if (rt.types.get(qualified)) |td| return constructFromDescriptor(rt, env, td, type_name, args, loc);
         } else |_| {
             // Namespace + name longer than the buffer: no registered key
@@ -307,7 +307,7 @@ pub fn analyzeCtorCall(
                     resolved_name = fqcn;
                 } else {
                     var ibuf: [256]u8 = undefined;
-                    if (std.fmt.bufPrint(&ibuf, "cljw.{s}", .{fqcn})) |prefixed| {
+                    if (std.mem.print(&ibuf, "cljw.{s}", .{fqcn})) |prefixed| {
                         if (rt.types.get(prefixed) != null) resolved_name = fqcn;
                     } else |_| {
                         // FQCN longer than the buffer — no registered surface
@@ -344,7 +344,7 @@ pub fn analyzeNew(
         return error_catalog.raise(.form_malformed, form.location, .{ .name = "new (requires a class symbol: (new Classname args…))" });
     const cls = items[1].data.symbol;
     const type_name: []const u8 = if (cls.ns) |prefix|
-        try std.fmt.allocPrint(arena, "{s}/{s}", .{ prefix, cls.name })
+        try arena.print("{s}/{s}", .{ prefix, cls.name })
     else
         cls.name;
     return analyzeCtorCall(arena, rt, env, scope, type_name, items[2..], form, macro_table);
@@ -968,13 +968,13 @@ fn isPrefixList(f: Form) bool {
 fn prependPrefix(arena: std.mem.Allocator, prefix: []const u8, sub: Form) AnalyzeError!Form {
     switch (sub.data) {
         .symbol => |s| {
-            const full = try std.fmt.allocPrint(arena, "{s}.{s}", .{ prefix, s.name });
+            const full = try arena.print("{s}.{s}", .{ prefix, s.name });
             return .{ .data = .{ .symbol = .{ .ns = null, .name = full } }, .location = sub.location };
         },
         .vector => |vec| {
             if (vec.len == 0 or vec[0].data != .symbol)
                 return error_catalog.raise(.form_malformed, sub.location, .{ .name = "prefix-list sub-libspec must begin with a symbol" });
-            const full = try std.fmt.allocPrint(arena, "{s}.{s}", .{ prefix, vec[0].data.symbol.name });
+            const full = try arena.print("{s}.{s}", .{ prefix, vec[0].data.symbol.name });
             const out = try arena.dupe(Form, vec);
             out[0] = .{ .data = .{ .symbol = .{ .ns = null, .name = full } }, .location = vec[0].location };
             return .{ .data = .{ .vector = out }, .location = sub.location };
@@ -1063,7 +1063,7 @@ fn resolveComponentPath(rt: ?*Runtime, arena: std.mem.Allocator, raw: []const u8
     if (raw.len > 0 and raw[0] == '/') return arena.dupe(u8, raw); // absolute: as-is.
     if (rt) |r| {
         for (r.load_paths) |dir| {
-            const cand = try std.fmt.allocPrint(arena, "{s}/{s}", .{ dir, raw });
+            const cand = try arena.print("{s}/{s}", .{ dir, raw });
             if (componentFileExists(r, cand)) return cand;
         }
     }
@@ -1208,7 +1208,7 @@ fn parseLibspecForm(
     }
 
     const ns_name: []const u8 = if (ns_sym.ns) |prefix|
-        try std.fmt.allocPrint(arena, "{s}/{s}", .{ prefix, ns_sym.name })
+        try arena.print("{s}/{s}", .{ prefix, ns_sym.name })
     else
         try arena.dupe(u8, ns_sym.name);
 
@@ -1269,7 +1269,7 @@ pub fn analyzeNs(
         return error_catalog.raise(.form_malformed, name_form.location, .{ .name = "ns name must be a bare symbol" });
     const sym = name_form.data.symbol;
     const ns_name: []const u8 = if (sym.ns) |prefix|
-        try std.fmt.allocPrint(arena, "{s}/{s}", .{ prefix, sym.name })
+        try arena.print("{s}/{s}", .{ prefix, sym.name })
     else
         try arena.dupe(u8, sym.name);
 
@@ -1432,7 +1432,7 @@ fn parseImportForms(
                     if (ce.data != .symbol or ce.data.symbol.ns != null)
                         return error_catalog.raise(.form_malformed, ce.location, .{ .name = ":import class entry must be a simple symbol" });
                     const cname = ce.data.symbol.name;
-                    const fqcn = try std.fmt.allocPrint(arena, "{s}.{s}", .{ pkg, cname });
+                    const fqcn = try arena.print("{s}.{s}", .{ pkg, cname });
                     try out.append(arena, .{ .simple = try arena.dupe(u8, cname), .fqcn = fqcn });
                 }
             },
@@ -1444,7 +1444,7 @@ fn parseImportForms(
 /// Reconstruct a symbol's full dotted text (`ns.name`, or just `name`).
 fn symFullText(arena: std.mem.Allocator, s: form_mod.SymbolRef) ![]const u8 {
     return if (s.ns) |prefix|
-        try std.fmt.allocPrint(arena, "{s}.{s}", .{ prefix, s.name })
+        try arena.print("{s}.{s}", .{ prefix, s.name })
     else
         try arena.dupe(u8, s.name);
 }
@@ -1617,7 +1617,7 @@ pub fn analyzeInNs(
     };
 
     const ns_name: []const u8 = if (sym.ns) |prefix|
-        try std.fmt.allocPrint(arena, "{s}/{s}", .{ prefix, sym.name })
+        try arena.print("{s}/{s}", .{ prefix, sym.name })
     else
         try arena.dupe(u8, sym.name);
 

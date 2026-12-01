@@ -44,6 +44,7 @@ fn methodKeyword(rt: *Runtime, m: std.http.Method) !Value {
         .PATCH => "patch",
         .TRACE => "trace",
         .CONNECT => "connect",
+        .QUERY => "query",
     };
     return keyword_mod.intern(rt, null, name);
 }
@@ -200,7 +201,7 @@ fn collectResponse(arena: std.mem.Allocator, resp: Value, kw_status: Value, kw_b
     if (s.isInt()) {
         const code = s.asInteger();
         status = if (code >= 100 and code <= 599)
-            @enumFromInt(@as(u10, @intCast(code)))
+            @fromBackingInt(@as(u10, @intCast(code)))
         else
             .internal_server_error;
     }

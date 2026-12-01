@@ -25,7 +25,6 @@
 
 const std = @import("std");
 const Writer = std.Io.Writer;
-const Reader = std.Io.Reader;
 
 pub const Decoded = union(enum) {
     int: i64,

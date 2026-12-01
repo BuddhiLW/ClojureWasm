@@ -25,7 +25,6 @@ const SourceLocation = @import("../../error/info.zig").SourceLocation;
 const error_catalog = @import("../../error/catalog.zig");
 const java_array = @import("../../collection/java_array.zig");
 const array_list_surface = @import("ArrayList.zig");
-const vector_mod = @import("../../collection/vector.zig");
 const equal = @import("../../equal.zig");
 const compare_mod = @import("../../compare.zig");
 const print_mod = @import("../../print.zig");
@@ -141,7 +140,7 @@ fn sortFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) any
 fn primEqual(comptime k: java_array.Kind, a: *const java_array.JavaArray, b: *const java_array.JavaArray) bool {
     const T = k.Elem();
     if (comptime T == f32 or T == f64) {
-        const U = std.meta.Int(.unsigned, @bitSizeOf(T));
+        const U = @Int(.unsigned, @bitSizeOf(T));
         for (a.slice(k), b.slice(k)) |x, y| {
             if (std.math.isNan(x) and std.math.isNan(y)) continue;
             if (@as(U, @bitCast(x)) != @as(U, @bitCast(y))) return false;

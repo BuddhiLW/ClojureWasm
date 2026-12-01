@@ -33,7 +33,7 @@ const root_set = @import("../../gc/root_set.zig");
 var iter_descriptor: ?*const type_descriptor.TypeDescriptor = null;
 
 fn cursorOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 
 /// Allocate an Iterator over `coll`, coercing it to a concrete seq first. Called
@@ -51,7 +51,7 @@ pub fn fromSeqable(rt: *Runtime, env: *Env, coll: Value, loc: SourceLocation) an
     root_set.eval_frame_head = &frame;
     defer root_set.eval_frame_head = frame.parent;
     const td = iter_descriptor orelse return error.NoVTable;
-    return host_instance.alloc(rt, td, .{ @intFromEnum(roots[0]), 0, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(roots[0]), 0, 0, 0 });
 }
 
 /// `(.hasNext it)` — true while the cursor has not collapsed to nil.
@@ -76,7 +76,7 @@ fn next(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) anyer
     root_set.eval_frame_head = &frame;
     defer root_set.eval_frame_head = frame.parent;
     const advanced = try seqable.next(rt, env, cursor, loc);
-    host_instance.setState(args[0], 0, @intFromEnum(advanced));
+    host_instance.setState(args[0], 0, @backingInt(advanced));
     return roots[0];
 }
 
@@ -88,7 +88,7 @@ fn next(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) anyer
 /// .dev/gc_rooting.md §H, debt D-318].
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const cursor: Value = @enumFromInt(state[0]);
+    const cursor: Value = @fromBackingInt(state[0]);
     if (cursor.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 

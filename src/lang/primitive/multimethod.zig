@@ -11,7 +11,6 @@ const std = @import("std");
 const value = @import("../../runtime/value/value.zig");
 const Value = value.Value;
 const HeapHeader = value.HeapHeader;
-const HeapTag = value.HeapTag;
 const Runtime = @import("../../runtime/runtime.zig").Runtime;
 const env_mod = @import("../../runtime/env.zig");
 const Env = env_mod.Env;
@@ -214,8 +213,8 @@ test "__make-multifn allocates a MultiFn Value with the given name + default" {
     try testing.expect(result.tag() == .multi_fn);
 
     const mf = result.decodePtr(*MultiFn);
-    try testing.expectEqual(@intFromEnum(name), @intFromEnum(mf.name));
-    try testing.expectEqual(@intFromEnum(default_kw), @intFromEnum(mf.default_dispatch_val));
+    try testing.expectEqual(@backingInt(name), @backingInt(mf.name));
+    try testing.expectEqual(@backingInt(default_kw), @backingInt(mf.default_dispatch_val));
 }
 
 test "__add-method! mutates method_table and clears method_cache" {
@@ -238,7 +237,7 @@ test "__add-method! mutates method_table and clears method_cache" {
     _ = try addMethod(&fix.rt, &fix.env, &[_]Value{ multi, kw_a, m_a }, .{});
 
     const installed = try map_mod.get(mf.method_table, kw_a);
-    try testing.expectEqual(@intFromEnum(m_a), @intFromEnum(installed));
+    try testing.expectEqual(@backingInt(m_a), @backingInt(installed));
     try testing.expectEqual(@as(u32, 0), map_mod.count(mf.method_cache));
 }
 
@@ -256,7 +255,7 @@ test "__get-method returns the method on a known dispatch_val" {
     _ = try addMethod(&fix.rt, &fix.env, &[_]Value{ multi, kw_a, m_a }, .{});
 
     const got = try getMethodPrim(&fix.rt, &fix.env, &[_]Value{ multi, kw_a }, .{});
-    try testing.expectEqual(@intFromEnum(m_a), @intFromEnum(got));
+    try testing.expectEqual(@backingInt(m_a), @backingInt(got));
 }
 
 test "__get-method returns nil when no method matches" {

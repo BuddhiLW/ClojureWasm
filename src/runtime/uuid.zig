@@ -92,7 +92,7 @@ fn parseLegacy(s: []const u8) ParseError!Bytes {
     var parts: [5]u64 = undefined;
     var start: usize = 0;
     for (&parts, 0..) |*part, i| {
-        const end = if (i == 4) s.len else (std.mem.indexOfScalarPos(u8, s, start, '-') orelse return error.InvalidUuid);
+        const end = if (i == 4) s.len else (std.mem.findScalarPos(u8, s, start, '-') orelse return error.InvalidUuid);
         var group = s[start..end];
         if (group.len > 0 and group[0] == '+') group = group[1..];
         if (group.len == 0 or group.len > 16) return error.InvalidUuid;
