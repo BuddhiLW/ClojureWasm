@@ -48,7 +48,7 @@ pub const MAX_LOCALS = tree_walk.MAX_LOCALS;
 /// `lang/bootstrap` and `app/builder` can call it).
 pub fn runEnvelope(rt: *Runtime, env: *Env, arena: std.mem.Allocator, payload: []const u8, pool: ?*serialize.ConstPool) !void {
     var it = try serialize.EnvelopeIterator.init(payload);
-    var locals: [MAX_LOCALS]Value = [_]Value{.nil_val} ** MAX_LOCALS;
+    var locals: [MAX_LOCALS]Value = @splat(.nil_val);
     // ADR-0129 / Track D D1: arm the ambient eval Env for the envelope run — this
     // is a second top-level-form driver alongside evalForm, so an AOT (`cljw
     // build`) top-level seq-keyed map literal (e.g. `{(map inc xs) :a}`) must hash

@@ -315,7 +315,7 @@ pub fn store(a: *const JavaArray, i: usize, v: Value, mode: Coerce, fn_name: []c
             const x = integerOf(v, mode) orelse return mismatch(a, v, fn_name, loc);
             const T = k.Elem();
             a.slice(k)[i] = std.math.cast(T, x) orelse switch (mode) {
-                .convert => @bitCast(@as(std.meta.Int(.unsigned, @bitSizeOf(T)), @truncate(@as(u64, @bitCast(x))))),
+                .convert => @bitCast(@as(@Int(.unsigned, @bitSizeOf(T)), @truncate(@as(u64, @bitCast(x))))),
                 .strict => return error_catalog.raise(.arg_value_invalid, loc, .{
                     .fn_name = fn_name,
                     .expected = "a value in range for a " ++ @tagName(k) ++ " array",

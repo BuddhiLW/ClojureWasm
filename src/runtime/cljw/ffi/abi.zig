@@ -197,11 +197,11 @@ test "a signature packs into one word and unpacks unchanged" {
 }
 
 test "signature limits: seven integer-class args, nine doubles, void arg, bytes return" {
-    try testing.expectEqual(SignatureError.too_many_int_args, Signature.init(&(.{.int} ** 7), .int).err);
-    try testing.expectEqual(SignatureError.too_many_double_args, Signature.init(&(.{.double} ** 9), .int).err);
+    try testing.expectEqual(SignatureError.too_many_int_args, Signature.init(&@as([7]Type, @splat(.int)), .int).err);
+    try testing.expectEqual(SignatureError.too_many_double_args, Signature.init(&@as([9]Type, @splat(.double)), .int).err);
     try testing.expectEqual(SignatureError.void_argument, Signature.init(&.{.void}, .int).err);
     try testing.expectEqual(SignatureError.bytes_return, Signature.init(&.{}, .bytes).err);
-    const max = Signature.init(&(.{.long} ** 6 ++ .{.double} ** 8), .void).ok;
+    const max = Signature.init(&(@as([6]Type, @splat(.long)) ++ @as([8]Type, @splat(.double))), .void).ok;
     try testing.expectEqual(@as(u8, 14), Signature.unpack(max.pack()).argc);
 }
 

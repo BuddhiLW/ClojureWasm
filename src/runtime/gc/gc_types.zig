@@ -24,14 +24,14 @@ pub fn assertHeaderAtOffsetZero(comptime T: type) void {
     if (info != .@"struct") {
         @compileError("GcHeap.alloc requires a struct type; got " ++ @typeName(T));
     }
-    const fields = info.@"struct".fields;
-    if (fields.len == 0) {
+    const s = info.@"struct";
+    if (s.field_names.len == 0) {
         @compileError("GcHeap.alloc requires T to have at least one field; " ++ @typeName(T) ++ " has none");
     }
-    if (fields[0].type != HeapHeader) {
-        @compileError("GcHeap.alloc requires T to have HeapHeader as its first field; " ++ @typeName(T) ++ "'s first field is " ++ @typeName(fields[0].type));
+    if (s.field_types[0] != HeapHeader) {
+        @compileError("GcHeap.alloc requires T to have HeapHeader as its first field; " ++ @typeName(T) ++ "'s first field is " ++ @typeName(s.field_types[0]));
     }
-    if (@offsetOf(T, fields[0].name) != 0) {
+    if (@offsetOf(T, s.field_names[0]) != 0) {
         @compileError("GcHeap.alloc requires HeapHeader at offset 0 of T; " ++ @typeName(T) ++ " has it at a different offset");
     }
 }

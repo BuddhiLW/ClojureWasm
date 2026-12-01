@@ -965,7 +965,7 @@ const RuntimeFixture = struct {
 };
 
 test "RootSource enum lists 9 sources per ADR-0028 §5 amendment 2" {
-    try testing.expectEqual(@as(comptime_int, 9), @typeInfo(RootSource).@"enum".fields.len);
+    try testing.expectEqual(@as(comptime_int, 9), @typeInfo(RootSource).@"enum".field_names.len);
 }
 
 test "enumerate on empty context yields no roots" {

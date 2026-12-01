@@ -1219,8 +1219,9 @@ fn writePlainDigits(w: *Writer, digits: []const u8, scale: i32) anyerror!void {
 pub fn writeBigDecimalPlain(w: *Writer, v: Value) anyerror!void {
     const bd = v.decodePtr(*const big_decimal_mod.BigDecimal);
     // Stack scratch for the common width, heap past it: no size ceiling.
-    var sfa = std.heap.stackFallback(2048, bd.unscaled.m.allocator);
-    const alloc = sfa.get();
+    var sfa_buf: [2048]u8 = undefined;
+    var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, bd.unscaled.m.allocator);
+    const alloc = sfa.allocator();
     const written = try decimal_text.decimalAlloc(alloc, bd.unscaled.m);
     defer alloc.free(written);
     const neg = written.len > 0 and written[0] == '-';
@@ -1237,8 +1238,9 @@ pub fn writeBigDecimalDigits(w: *Writer, v: Value) anyerror!void {
 
     // Render unscaled digits (no size ceiling); split off the sign.
     // Stack scratch for the common width, heap past it: no size ceiling.
-    var sfa = std.heap.stackFallback(2048, bd.unscaled.m.allocator);
-    const alloc = sfa.get();
+    var sfa_buf: [2048]u8 = undefined;
+    var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, bd.unscaled.m.allocator);
+    const alloc = sfa.allocator();
     const written = try decimal_text.decimalAlloc(alloc, bd.unscaled.m);
     defer alloc.free(written);
     const neg = written.len > 0 and written[0] == '-';

@@ -142,7 +142,7 @@ pub fn buildEnvelope(
     // documented in `cljw build` help. Compile produces the payload chunk;
     // eval (tree_walk via the installed vtable) only mutates env — and, for a
     // `(require …)`, triggers the closure capture via the sink above.
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     // Thread the source label into the reader so `loc.file` is the entry path,
     // not the default "unknown" — `analyzeNs`'s source-relative `./component.wasm`
     // resolution (ADR-0135 A2) keys off it. Without this, a `cljw build` of a
@@ -230,7 +230,7 @@ pub fn buildBootstrapEnvelope(
     var pb: serialize.PoolBuilder = .{};
     defer pb.deinit(allocator);
     const pool_builder = &pb;
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     // ADR-0163: pre-register so a lib's build-time `(:require other-bootstrap-lib)`
     // is a loaded_libs no-op (the dep's chunks already eval'd earlier in this loop),
     // matching the runtime AOT path under the new loadOrFindNs guard.
@@ -327,7 +327,7 @@ pub fn buildMainEnvelope(
     // embedded — the closure chunks define <ns>, and the run-side synthMainNs
     // re-requires idempotently).
     const req_src = try std.fmt.allocPrint(arena, "(clojure.core/require (quote [{s}]))", .{ns});
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     var reader = Reader.init(arena, req_src);
     const form = (try reader.read()) orelse return error.EmptyRequireForm;
     // D-430: analysis bracket (roots literals through eval).
@@ -500,7 +500,7 @@ pub fn tryRunEmbedded(io: std.Io, gpa: std.mem.Allocator, arena: std.mem.Allocat
         const all_args = if (main_args.len > 0) main_args else entry.args;
         const src = try run_mode.synthMainNs(arena, entry.ns, all_args);
         var reader = Reader.init(arena, src);
-        var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+        var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
         while (try reader.read()) |form| {
             // D-430: per-form analysis bracket (roots literals through eval).
             var af: root_set.AnalysisFrame = undefined;
@@ -650,7 +650,7 @@ test "aot: core.clj round-trips — build envelope, restore into a fresh env, ru
     root_set.beginAnalysis(&af, rt.gc.infra);
     defer root_set.endAnalysis(&af);
     const node = try analyzeForm(arena, &rt, &env, null, form, &table);
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     const result = try driver.evalForm(&rt, &env, &locals, arena, node);
     try testing.expectEqual(@as(i64, 3), result.asInteger());
 }
@@ -710,7 +710,7 @@ test "aot: full bootstrap round-trips — a NON-core lib restores from bytecode 
     root_set.beginAnalysis(&af, rt.gc.infra);
     defer root_set.endAnalysis(&af);
     const node = try analyzeForm(arena, &rt, &env, null, form, &table);
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     const result = try driver.evalForm(&rt, &env, &locals, arena, node);
     try testing.expectEqualStrings("HI", @import("../runtime/collection/string.zig").asString(result));
 }
@@ -808,7 +808,7 @@ test "deserialized fn_val executes through the VM (ADR-0034 am2)" {
     var payload_pool = try serialize.readEnvelopePool(testing.allocator, bytes);
     defer if (payload_pool) |*cp| cp.deinit(testing.allocator);
     var it = try serialize.EnvelopeIterator.init(bytes);
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     var last: Value = .nil_val;
     while (try it.next()) |chunk_bytes| {
         var af2: root_set.AnalysisFrame = undefined;

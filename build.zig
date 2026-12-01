@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) void {
         // already-documented stripped release size (O-008). (Debug-mode `zig
         // build test` is unaffected — strip is false there.) `-Dprofile` keeps
         // symbols on an optimised build for the perf-campaign profiler.
-        .strip = optimize != .Debug and !profile,
+        .strip = optimize != .debug and !profile,
         // Drop unwind tables from release builds: __eh_frame + __unwind_info
         // were 749 KB (~8%) of the shipped binary, and a STRIPPED build
         // already prints no native stack trace on a Zig-level panic (probed
@@ -44,7 +44,7 @@ pub fn build(b: *std.Build) void {
         // errors from its own StackFrame stack; arm64 keeps frame pointers,
         // so an attached debugger can still walk frames. Debug + `-Dprofile`
         // keep the tables for dev tooling. ADR-0172 L1 / O-052.
-        .unwind_tables = if (optimize != .Debug and !profile) .none else null,
+        .unwind_tables = if (optimize != .debug and !profile) .none else null,
     });
 
     // Build-time options module (consumed via `@import("build_options")`):
@@ -134,7 +134,7 @@ pub fn build(b: *std.Build) void {
     const cache_gen_mod = b.createModule(.{
         .root_source_file = b.path("src/cache_gen.zig"),
         .target = b.graph.host,
-        .optimize = .ReleaseSafe,
+        .optimize = .safe,
     });
     // C5'-b (ADR-0173): cache_gen embeds the RAW .clj sources (host tool —
     // its size is irrelevant) and is the producer of the compressed sources
@@ -197,7 +197,7 @@ pub fn build(b: *std.Build) void {
 
     const run_cmd = b.addRunArtifact(exe);
     run_cmd.step.dependOn(b.getInstallStep());
-    if (b.args) |args| run_cmd.addArgs(args);
+    run_cmd.addPassthruArgs();
     const run_step = b.step("run", "Run the executable");
     run_step.dependOn(&run_cmd.step);
 
@@ -222,9 +222,7 @@ pub fn build(b: *std.Build) void {
         "lint",
     });
     lint_cmd.setCwd(b.path("."));
-    if (b.args) |args| {
-        lint_cmd.addArg("--");
-        lint_cmd.addArgs(args);
-    }
+    lint_cmd.addArg("--");
+    lint_cmd.addPassthruArgs();
     lint_step.dependOn(&lint_cmd.step);
 }

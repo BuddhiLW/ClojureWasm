@@ -236,18 +236,18 @@ pub fn boxable(tag: HeapTag) bool {
 /// does not close fails the build with its own arithmetic in the message.
 pub fn assertCensusCloses() void {
     comptime {
-        const fields = @typeInfo(HeapTag).@"enum".fields;
+        const fields = @typeInfo(HeapTag).@"enum".field_values;
         for (heap_only) |h| {
             if (inList(&unallocated, h))
                 @compileError("heap_tag census: a tag is both heap-only and unallocated");
         }
         var boxed_in_production: usize = 0;
-        for (fields) |f| {
-            const tag: HeapTag = @enumFromInt(f.value);
+        for (fields) |f_value| {
+            const tag: HeapTag = @fromBackingInt(f_value);
             if (inList(&heap_only, tag)) continue;
             if (inList(&unallocated, tag)) continue;
             boxed_in_production += 1;
-            if (f.value >= 64)
+            if (f_value >= 64)
                 @compileError("heap_tag census: a boxed tag sits outside the 64 NaN-box addresses (F-004)");
         }
         const total = boxed_in_production + heap_only.len + unallocated.len;
@@ -265,7 +265,7 @@ comptime {
 }
 
 test "slot census closes and reports the measured headroom" {
-    const fields = @typeInfo(HeapTag).@"enum".fields;
+    const fields = @typeInfo(HeapTag).@"enum".field_names;
     try std.testing.expectEqual(@as(usize, 64), fields.len);
     try std.testing.expectEqual(@as(usize, 2), heap_only.len);
     // 8, not 9: F-004's 2026-08-20 amendment gave `box` (slot 59) to

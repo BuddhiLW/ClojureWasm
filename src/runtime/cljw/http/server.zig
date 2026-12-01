@@ -44,6 +44,7 @@ fn methodKeyword(rt: *Runtime, m: std.http.Method) !Value {
         .PATCH => "patch",
         .TRACE => "trace",
         .CONNECT => "connect",
+        .QUERY => "query",
     };
     return keyword_mod.intern(rt, null, name);
 }

@@ -207,7 +207,7 @@ test "diff: def binds the captured identity even when a qualified name resolves 
         var captured: env_mod.Var = .{ .ns = &captured_ns, .name = "value" };
         const init: Node = .{ .constant = .{ .value = Value.initInteger(41) } };
         const node: Node = .{ .def_node = .{ .var_ptr = &captured, .value_expr = &init } };
-        var locals: [256]Value = [_]Value{.nil_val} ** 256;
+        var locals: [256]Value = @splat(.nil_val);
         const result = switch (backend) {
             .tree_walk => try tree_walk.eval(&f.rt, &f.env, &locals, &node),
             .vm => blk: {
@@ -1634,7 +1634,7 @@ test "aot: def inside a restored function retains its analyzed namespace" {
 
     f.env.current_ns = user_ns;
     const restored = try serialize.deserializeChunk(arena, &f.rt, &f.env, bytes, null, false);
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     const fn_val = try vm.eval(&f.rt, &f.env, &locals, &restored);
     const result = try tree_walk.callFunction(&f.rt, &f.env, fn_val, &.{}, .{});
     try testing.expectEqual(owner.mappings.get("value").?, result.decodePtr(*env_mod.Var));
@@ -1655,7 +1655,7 @@ fn caretColumn(f: *Fixture, source: []const u8, backend: enum { tree_walk, vm })
     root_set.beginAnalysis(&af, f.rt.gc.infra);
     defer root_set.endAnalysis(&af);
     const node = try analyze(arena, &f.rt, &f.env, null, form, &f.table);
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     error_mod.clearLastError();
     switch (backend) {
         .tree_walk => {
@@ -1704,7 +1704,7 @@ fn evalFnInfo(f: *Fixture, source: []const u8, backend: enum { tree_walk, vm }) 
     root_set.beginAnalysis(&af, f.rt.gc.infra);
     defer root_set.endAnalysis(&af);
     const node = try analyze(arena, &f.rt, &f.env, null, form, &f.table);
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     const result = switch (backend) {
         .tree_walk => blk: {
             tree_walk.installVTable(&f.rt);
@@ -1771,7 +1771,7 @@ fn traceOf(f: *Fixture, source: []const u8, backend: enum { tree_walk, vm }, out
     root_set.beginAnalysis(&af, f.rt.gc.infra);
     defer root_set.endAnalysis(&af);
     const node = try analyze(arena, &f.rt, &f.env, null, form, &f.table);
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     error_mod.clearLastError();
     error_mod.clearCallStack();
     const ran = switch (backend) {

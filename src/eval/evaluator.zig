@@ -180,7 +180,7 @@ fn evalTopLevelInBackend(
     root_set.beginAnalysis(&af, rt.gc.infra);
     defer root_set.endAnalysisPersist(&af, &rt.gc);
     const node = try analyzer.analyze(arena, rt, env, null, form, table);
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     return switch (backend) {
         .tree_walk => blk: {
             // GC-ROOT: A6 — top-level locals window (the driver.evalForm twin).

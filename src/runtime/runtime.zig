@@ -479,7 +479,7 @@ pub const Runtime = struct {
     /// Slot count = `Value.Tag` max + 1 (= 70 today: heap tags 0..63
     /// + immediates 64..69). The static-size array keeps the lookup
     /// at a single indexed load; no hashing.
-    native_descriptors: [70]?*TypeDescriptor = .{null} ** 70,
+    native_descriptors: [70]?*TypeDescriptor = @splat(null),
 
     /// Synthetic `(class e)` descriptors for exception values, keyed by the
     /// per-value class name (D-213). An `.ex_info` Value carries its specific

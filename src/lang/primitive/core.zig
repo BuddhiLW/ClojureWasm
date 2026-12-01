@@ -1624,7 +1624,7 @@ pub fn evalFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation)
     }
     // A fresh top-level locals frame (the eval'd form's own `let*` / macro
     // expansions index into it), sized like the runner's top-level frame.
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     return driver.evalValue(rt, env, &locals, rt.load_arena.allocator(), args[0], loc);
 }
 

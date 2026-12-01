@@ -491,7 +491,7 @@ pub fn eval(
 inline fn stepOnce(
     /// `true` for the copy inlined into `eval`'s loop: the cold opcodes
     /// (prongs that call `toCold`) leave it for the out-of-line `stepCold` copy, so their
-    /// scratch (fmt buffers, the make-fn stackFallback, literal builders) is
+    /// scratch (fmt buffers, the make-fn BufferFirstAllocator, literal builders) is
     /// not part of the frame every `eval` re-entry pays (ADR-0195 budget).
     comptime hot: bool,
     rt: *Runtime,
@@ -1086,8 +1086,9 @@ inline fn stepOnce(
                 // caller's locals + stamp per-method chunks.
                 if (templateMethodsHaveAnyMissingChunk(template))
                     return raiseInternal("vm: op_make_fn template missing bytecode");
-                var node_methods = std.heap.stackFallback(8 * @sizeOf(node_mod.FnMethod), rt.gpa);
-                const allocator = node_methods.get();
+                var node_methods_buf: [8 * @sizeOf(node_mod.FnMethod)]u8 align(@alignOf(node_mod.FnMethod)) = undefined;
+                var node_methods: std.heap.BufferFirstAllocator = .init(&node_methods_buf, rt.gpa);
+                const allocator = node_methods.allocator();
                 const ms = allocator.alloc(node_mod.FnMethod, template.methods.len) catch
                     return raiseInternal("vm: op_make_fn alloc failed");
                 defer allocator.free(ms);
@@ -1733,7 +1734,7 @@ const Fixture = struct {
     }
 
     fn run(self: *Fixture, chunk: *const BytecodeChunk) anyerror!Value {
-        var locals: [256]Value = [_]Value{.nil_val} ** 256;
+        var locals: [256]Value = @splat(.nil_val);
         return eval(&self.rt, &self.env, &locals, chunk);
     }
 };
@@ -2005,7 +2006,7 @@ test "op_make_fn snapshots locals when template.slot_base > 0" {
     const constants = [_]Value{template_val};
     const chunk: BytecodeChunk = .{ .instructions = &instrs, .constants = &constants };
 
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     locals[0] = Value.true_val;
     const result = try eval(&f.rt, &f.env, &locals, &chunk);
 
@@ -2216,7 +2217,7 @@ test "vm.eval back-edge poll parks a worker mid-eval during a stop-the-world (D-
             };
             root_set.registerThread(&ctx) catch return;
             defer root_set.unregisterThread(&ctx);
-            var locals: [256]Value = [_]Value{.nil_val} ** 256;
+            var locals: [256]Value = @splat(.nil_val);
             ready.store(true, .release);
             // Continuously in `eval`, so the back-edge poll is always being checked
             // — arming `gc_requested` deterministically catches the worker mid-eval.

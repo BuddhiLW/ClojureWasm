@@ -384,7 +384,7 @@ fn loadCoreFiles(
         const text = file.source orelse (sourceText(rt, file.label) orelse return error.MissingBootstrapSource);
         try rt.registerSource(file.label, text);
         var reader = Reader.init(arena, text);
-        var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+        var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
         while (true) {
             const form_opt = try reader.read();
             const form = form_opt orelse break;

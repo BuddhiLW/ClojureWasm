@@ -50,7 +50,7 @@ pub const ConservativeScan = if (build_options.backend == .tree_walk) struct {
         for (gc.allocations.items) |rec| live.putAssumeCapacity(@intFromPtr(rec.header), {});
         // Registers first: 128 u64s comfortably hold any ABI's jmp_buf;
         // unwritten tail words stay zero and are filtered.
-        var jb: [128]u64 align(16) = [_]u64{0} ** 128;
+        var jb: [128]u64 align(16) = @splat(0);
         _ = setjmp(@ptrCast(&jb));
         for (jb) |word| pinIfLiveWord(gc, &live, word);
         // Then the native stack from the collector's frame up to the anchor.

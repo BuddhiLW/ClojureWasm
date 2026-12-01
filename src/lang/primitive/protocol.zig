@@ -354,9 +354,9 @@ pub fn nativeType(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocat
     // scan over Tag enum is fine — N ≤ 70 and this is a one-time
     // per-feature lookup.
     const tag_name = kw.name;
-    inline for (@typeInfo(Value.Tag).@"enum".fields) |field| {
-        if (std.mem.eql(u8, field.name, tag_name)) {
-            const tag: Value.Tag = @enumFromInt(field.value);
+    inline for (@typeInfo(Value.Tag).@"enum".field_names) |field_name| {
+        if (std.mem.eql(u8, field_name, tag_name)) {
+            const tag: Value.Tag = @field(Value.Tag, field_name);
             const td = try rt.nativeDescriptor(tag);
             return td_mod.makeTypeDescriptorRef(rt, td);
         }

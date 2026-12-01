@@ -665,8 +665,9 @@ fn invokeWithSig(rt: *Runtime, opened: *comp.Opened, sig: anytype, fname: []cons
     defer arena.deinit();
     // Scalar-sized calls lower entirely on the stack; only a large payload
     // (long string / list) reaches the arena's heap.
-    var sfa = std.heap.stackFallback(512, arena.allocator());
-    const scratch = sfa.get();
+    var sfa_buf: [512]u8 = undefined;
+    var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, arena.allocator());
+    const scratch = sfa.allocator();
 
     const in = try scratch.alloc(ComponentValue, call_args.len);
     for (call_args, sig.params, 0..) |a, p, i| in[i] = try lower(rt, scratch, a, p.ty, loc, component_handle);

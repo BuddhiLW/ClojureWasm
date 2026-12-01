@@ -100,7 +100,7 @@ fn openHandle(rt: *Runtime, lib: Value) !*anyopaque {
 /// A NUL-terminated copy of a string argument, owned by `gpa`.
 fn symbolName(rt: *Runtime, v: Value, index: usize) ![:0]u8 {
     if (!v.isString()) return failArgType(rt, index, "string");
-    return rt.gpa.dupeZ(u8, string_mod.asString(v));
+    return rt.gpa.dupeSentinel(u8, string_mod.asString(v), 0);
 }
 
 /// The address `v` names: nil is 0, an integer is taken as unsigned.

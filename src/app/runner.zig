@@ -160,7 +160,7 @@ pub fn runSource(
         // D-374: evalTopLevelForm analyses+evaluates the form, unrolling a
         // top-level `(do …)` so each child sees earlier children's effects
         // (clj parity). One catch covers both analyse + eval errors.
-        var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+        var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
         const result = driver.evalTopLevelForm(&rt, &env, &locals, arena, form, &macro_table) catch |err| {
             // D-361: a budget/heap breach leaves the cap installed, but the error
             // renderer itself gc-allocates (the :trace + message Values) — under a

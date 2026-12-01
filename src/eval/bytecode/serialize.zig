@@ -1876,8 +1876,8 @@ test "every wire ValueTag has BOTH a write and a read arm (symmetry gate)" {
     const user_ns = env.current_ns.?; // Env.init creates `user` + sets current_ns
     const one = Value.initInteger(1);
 
-    inline for (std.meta.fields(ValueTag)) |field| {
-        const tag: ValueTag = @enumFromInt(field.value);
+    inline for (@typeInfo(ValueTag).@"enum".field_names) |field_name| {
+        const tag: ValueTag = @field(ValueTag, field_name);
         // pool_ref is a reference INTO a pool, not a standalone constant —
         // its round-trip is covered by the dedicated pool tests below.
         if (tag == .pool_ref) continue;
@@ -2060,8 +2060,8 @@ test "chunk completeness gate: every side-table + entry field round-trips (D-365
     // below, or documented exempt). This is the mechanical close of the user's
     // "structural drift" concern (a forget-to-update hazard). The `classified` bool only gives each switch a
     // result (so the prong bodies are non-empty); the exhaustiveness IS the gate.
-    inline for (std.meta.fields(BytecodeChunk)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(BytecodeChunk), f.name)) {
+    inline for (@typeInfo(BytecodeChunk).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(BytecodeChunk), f_name)) {
             // serialized + asserted in the round-trip below
             .instructions, .constants, .call_sites, .libspecs, .ns_filters, .ctor_sites, .import_sites => true,
             // EXEMPT: AOT omits source_file by design; a deserialized chunk
@@ -2080,8 +2080,8 @@ test "chunk completeness gate: every side-table + entry field round-trips (D-365
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(CallSiteEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(CallSiteEntry), f.name)) {
+    inline for (@typeInfo(CallSiteEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(CallSiteEntry), f_name)) {
             .method_name, .arg_count, .field_only, .descriptor => true,
             // EXEMPT: `cache` is the runtime monomorphic inline cache (mutated
             // at first dispatch), not compile-time chunk state — never serialized.
@@ -2089,26 +2089,26 @@ test "chunk completeness gate: every side-table + entry field round-trips (D-365
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(LibspecEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(LibspecEntry), f.name)) {
+    inline for (@typeInfo(LibspecEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(LibspecEntry), f_name)) {
             .ns_name, .alias, .refers, .refer_all, .exclude => true,
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(CtorEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(CtorEntry), f.name)) {
+    inline for (@typeInfo(CtorEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(CtorEntry), f_name)) {
             .type_name, .definer_ns, .arg_count => true,
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(ImportPair)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(ImportPair), f.name)) {
+    inline for (@typeInfo(ImportPair).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(ImportPair), f_name)) {
             .simple, .fqcn => true,
         };
         try testing.expect(classified);
     }
-    inline for (std.meta.fields(NsFilterEntry)) |f| {
-        const classified: bool = switch (@field(std.meta.FieldEnum(NsFilterEntry), f.name)) {
+    inline for (@typeInfo(NsFilterEntry).@"struct".field_names) |f_name| {
+        const classified: bool = switch (@field(std.meta.FieldEnum(NsFilterEntry), f_name)) {
             .name, .exclude, .only, .doc, .refer_clojure, .attr_const => true,
         };
         try testing.expect(classified);

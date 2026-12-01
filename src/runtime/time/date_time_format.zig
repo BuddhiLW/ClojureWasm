@@ -75,16 +75,16 @@ pub const Field = enum(u8) {
     }
 };
 
-pub const FIELD_COUNT = @typeInfo(Field).@"enum".fields.len;
+pub const FIELD_COUNT = @typeInfo(Field).@"enum".field_names.len;
 
 comptime {
     @setEvalBranchQuota(20_000);
     std.debug.assert(FIELD_COUNT == host_enum.count(.chrono_field));
-    for (@typeInfo(Field).@"enum".fields, 0..) |f, i| {
-        var upper: [f.name.len]u8 = undefined;
-        for (f.name, 0..) |c, j| upper[j] = std.ascii.toUpper(c);
+    for (@typeInfo(Field).@"enum".field_names, 0..) |f_name, i| {
+        var upper: [f_name.len]u8 = undefined;
+        for (f_name, 0..) |c, j| upper[j] = std.ascii.toUpper(c);
         if (!std.mem.eql(u8, &upper, host_enum.name(.chrono_field, i)))
-            @compileError("Field order drifted from the ChronoField registry at " ++ f.name);
+            @compileError("Field order drifted from the ChronoField registry at " ++ f_name);
     }
 }
 
