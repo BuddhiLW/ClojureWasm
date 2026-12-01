@@ -1,8 +1,11 @@
 ;; Per-instance zwasm engine selection (zwasm ADR-0200 JIT adoption):
 ;; `(wasm/load path {:engine :jit|:interp|:auto})` + `wasm/call`. A GPR export
 ;; is identical jit == interp (the F-012 differential discipline applied to
-;; engine choice); a SIMD body runs on the JIT and traps catchably on interp
-;; (SIMD is JIT-only, to_cljw_03); the no-opts default rides :auto = JIT
+;; engine choice); a SIMD body runs on the JIT and fails catchably on interp
+;; (SIMD is JIT-only, to_cljw_03). Since zwasm v2.10.0 (#597) the interpreter
+;; refuses a module holding a SIMD op at `wasm/load` instead of trapping at the
+;; call, so the interp GPR checks load a module with no SIMD op (add.wasm).
+;; The no-opts default rides :auto = JIT
 ;; (D-488), proven by a SIMD body only the JIT can run. Needs the -Dwasm binary.
 ;;
 ;; Migrated from test/e2e/phase16_wasm_engine_select.sh and its
@@ -13,16 +16,18 @@
 
 (def ^:private fx "test/e2e/fixtures/wasm/")
 (def ^:private simd (str fx "jit_simd.wasm"))
+(def ^:private gpr "bench/wasm/ffi/add.wasm")
 
 (defn- on [path engine] (wasm/load (str fx path) {:engine engine}))
 
 (deftest gpr-and-simd-by-engine
   (let [jit (wasm/load simd {:engine :jit})
-        interp (wasm/load simd {:engine :interp})]
+        interp (wasm/load gpr {:engine :interp})]
     (is (= 5 (wasm/call jit "add" 2 3)) "add-jit")
     (is (= 5 (wasm/call interp "add" 2 3)) "add-interp")
     (is (= 42 (wasm/call jit "lane0")) "lane0-jit: SIMD through the exportFuncSig JIT arm")
-    (is (thrown? Throwable (wasm/call interp "lane0")) "lane0-interp: TRAPPED catchably")))
+    (is (thrown? Throwable (wasm/load simd {:engine :interp}))
+        "simd-interp: REFUSED catchably at load (zwasm #597)")))
 
 (deftest no-opts-default-rides-the-jit
   (is (= 5 (wasm/call (wasm/load simd) "add" 2 3)) "default")
@@ -48,7 +53,7 @@
   ;; ADR-0196: wasm/engine reports the selection a handle was loaded with, and
   ;; a known-gap trap names the export, signature, engine and remedy.
   (is (= :jit (wasm/engine (wasm/load simd {:engine :jit}))) "engine-jit")
-  (is (= :interp (wasm/engine (wasm/load simd {:engine :interp}))) "engine-interp")
+  (is (= :interp (wasm/engine (wasm/load gpr {:engine :interp}))) "engine-interp")
   (is (= :auto (wasm/engine (wasm/load simd))) "engine-default")
   (let [va (str fx "void_arity.wasm")
         msg (try (wasm/call (wasm/load va) "gpr4_void" 1 2 3 4) "RAN"
