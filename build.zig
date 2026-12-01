@@ -8,8 +8,8 @@ pub fn build(b: *std.Build) void {
         const t = b.standardTargetOptions(.{});
         if (t.result.cpu.arch != .wasm32) break :blk t;
         var q = t.query;
-        q.cpu_features_add.addFeature(@intFromEnum(std.Target.wasm.Feature.atomics));
-        q.cpu_features_add.addFeature(@intFromEnum(std.Target.wasm.Feature.bulk_memory));
+        q.cpu_features_add.addFeature(@backingInt(std.Target.wasm.Feature.atomics));
+        q.cpu_features_add.addFeature(@backingInt(std.Target.wasm.Feature.bulk_memory));
         break :blk b.resolveTargetQuery(q);
     };
     const optimize = b.standardOptimizeOption(.{});
