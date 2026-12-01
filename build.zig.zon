@@ -2,17 +2,26 @@
     .name = .cljw,
     .version = "1.15.8",
     .fingerprint = 0x1869d207073beffa,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .zlinter = .{
-            .url = "git+https://github.com/kurtwagner/zlinter?ref=0.16.x#9b4d67b9725e7137ac876cc628fe5dd2ca5a2681",
-            .hash = "zlinter-0.0.1-OjQ08c7oCwDIwhlde7eDKMACNTsqAhGXy5vB7GdfGobG",
+            .url = "git+https://github.com/kurtwagner/zlinter?ref=0.17.x#e1f92a1159a36fa301730596f742d0f66e60908d",
+            .hash = "zlinter-0.0.1-OjQ08aZsFgB3c_awcIosz3PylM-2Xui24XuPsEONY3n1",
             // Development-only: build-lint.zig is configured only by
             // `zig build lint`; normal and release builds must stay offline.
             .lazy = true,
         },
         // zwasm v2 embedding API (F-001 / D-037). `lazy` so the DEFAULT build +
         // gate never resolve it — only `-Dwasm` (b.lazyDependency) does.
+        //
+        // 2026-12-01: PINNED to the upstream tag zwasm/zwasm v2.12.1 (user
+        // direction: the pin returns to an upstream tag), peeled to db8a51b4.
+        // Upstream carries the six cljw-found fixes (#460, #461, #571, #634,
+        // #638, #639). The two fork-only patches, fork PR #2 (the interp's
+        // native-stack limit is the calling thread's) and fork PR #3 (a
+        // by-name JIT invoke is served from `CompiledWasm.exports`), are NOT
+        // in upstream v2.12.1 unless upstream fixed them independently; this
+        // pin is the experiment that measures that. v2.12.1 needs Zig 0.17.1.
         //
         // 2026-10-24: pinned to 787bf6c9, the head of fork PR #9
         // (fix/component-go-reactor-init), stacked on #8 (22c2dc9f,
@@ -101,8 +110,8 @@
         // moment anything else claims that name. The `.hash` is
         // content-addressed, so the host of the URL never changes it.
         .zwasm = .{
-            .url = "git+https://github.com/BuddhiLW/zwasm.git?ref=fix/component-go-reactor-init#787bf6c93c2b799305c4ee35b7f7f183e0408e13",
-            .hash = "zwasm-2.7.0-FT1FvzhhnwCWJOlb95vNM0JTRiQDhERDVHbj-KpHF-9a",
+            .url = "git+https://github.com/zwasm/zwasm.git?ref=v2.12.1#db8a51b45a964f5d909d23d4b9867765f26718b8",
+            .hash = "zwasm-2.12.1-FT1Fv8XfpwAP-R4bArTNB4tKq5apWim17Rlgr_aenlFs",
             .lazy = true,
         },
     },
