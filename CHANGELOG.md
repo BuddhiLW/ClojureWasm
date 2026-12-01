@@ -7,6 +7,18 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
 
 ## [Unreleased]
 
+### Fixed
+
+- A regex character-class range may have an escaped endpoint (#135). A range
+  that started with an escaped character, such as `[\]-~]`, compiled to three
+  separate members and silently never matched; one that ended with an escaped
+  character, such as `[&-\[]`, did not compile. Both now match as in
+  `java.util.regex`, as do ranges that cross from ASCII into Unicode
+  (`[a-é]`) and a `-` before a nested class (`[a-[b]]`). A class escape as a
+  range end (`[a-\d]`) is a catchable invalid-pattern error, as on the JVM.
+
+## [1.15.9] - 2026-12-01
+
 ### Changed
 
 - Run the `map`, `filter`, `remove` and `take` transducer stages as native
