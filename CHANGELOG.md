@@ -7,6 +7,24 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
 
 ## [Unreleased]
 
+### Changed
+
+- `require` of a namespace that is not on the load path raises
+  `java.io.FileNotFoundException`, as on the JVM, so the usual probe for an
+  optional namespace, `(try (require 'x) (catch java.io.FileNotFoundException
+  _ …))`, works (#137). It was a `RuntimeException`. The uncaught report is
+  headed "File not found" where it was "Name error"; the message is
+  unchanged. `alias` and `refer` of a namespace that is not loaded look for
+  no file and now report "No namespace".
+- A regex construct cljw declines (a backreference, an unsupported inline
+  flag or class form) is now a catchable `IllegalArgumentException` when the
+  pattern comes from a runtime string: `re-pattern`, `Pattern/compile` and
+  the `String` regex methods (#136). It used to end the process even inside
+  `(try … (catch Throwable …))`, so a server could not refuse one bad
+  pattern. The same construct in a `#"..."` literal is code and stays the
+  uncatchable unsupported-feature error. This amends accepted divergence
+  AD-060.
+
 ### Fixed
 
 - A regex character-class range may have an escaped endpoint (#135). A range

@@ -12,8 +12,8 @@
 # this file pins the SIGNAL SPLIT, which the corpus cannot express:
 #   - a MALFORMED pattern raises the CATCHABLE invalid-pattern error
 #     (Java: PatternSyntaxException, catchable), and
-#   - a VALID-in-Java backreference raises the UNCATCHABLE unsupported-feature
-#     error that a (catch Throwable …) must NOT swallow.
+#   - a VALID-in-Java backreference in a #"..." LITERAL raises the UNCATCHABLE
+#     unsupported-feature error that a (catch Throwable …) must NOT swallow.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -51,9 +51,11 @@ EOF
     || fail "malformed_catchable: got '$(last_line "$got")'"
 echo "PASS malformed_catchable"
 
-# --- AD-060 pin: a backreference stays UNCATCHABLE ---
+# --- AD-060 pin: a backreference in a LITERAL stays UNCATCHABLE ---
+# A literal is code. The same construct in a runtime string (re-pattern) is
+# data and catchable; that half is pinned in test/clj/suites/regex_test.clj.
 got=$("$BIN" - <<'EOF' 2>&1 || true
-(prn (try (re-pattern "(a)\\1") :NOT-RAISED (catch Throwable _ :swallowed)))
+(prn (try #"(a)\1" :NOT-RAISED (catch Throwable _ :swallowed)))
 EOF
 )
 grep -q 'is not supported in ClojureWasm' <<< "$got" \

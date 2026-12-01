@@ -3,7 +3,7 @@
 --- stdout ---
 before
 --- stderr ---
-Name error at <ROOT>/test/golden/cases/error_missing_ns.clj:2:10
+File not found at <ROOT>/test/golden/cases/error_missing_ns.clj:2:10
   Could not locate 'no.such.namespace' on the require resolver
 
   1 | (println "before")

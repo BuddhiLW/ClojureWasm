@@ -245,8 +245,10 @@ pub fn aliasFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation
     try error_catalog.checkArity("alias", args, 2, loc);
     if (args[0].tag() != .symbol or args[1].tag() != .symbol)
         return error_catalog.raise(.type_arg_invalid, loc, .{ .fn_name = "alias", .expected = "two symbols", .actual = @tagName(if (args[0].tag() != .symbol) args[0].tag() else args[1].tag()) });
+    // No file is looked for here, so this is "No namespace", as on the JVM,
+    // not the missing-lib error `require` raises.
     const target = env.findNs(symbol_mod.asSymbol(args[1]).name) orelse
-        return error_catalog.raise(.lib_not_found, loc, .{ .ns = symbol_mod.asSymbol(args[1]).name });
+        return error_catalog.raise(.namespace_unknown, loc, .{ .ns = symbol_mod.asSymbol(args[1]).name });
     const here = env.current_ns orelse
         return error_catalog.raise(.current_namespace_missing, loc, .{ .sym = symbol_mod.asSymbol(args[0]).name });
     try env.setAlias(here, symbol_mod.asSymbol(args[0]).name, target);
@@ -388,7 +390,7 @@ pub fn referFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation
     if (args.len < 1 or args[0].tag() != .symbol)
         return error_catalog.raise(.form_malformed, loc, .{ .name = "refer requires a namespace symbol" });
     const target = env.findNs(symbol_mod.asSymbol(args[0]).name) orelse
-        return error_catalog.raise(.lib_not_found, loc, .{ .ns = symbol_mod.asSymbol(args[0]).name });
+        return error_catalog.raise(.namespace_unknown, loc, .{ .ns = symbol_mod.asSymbol(args[0]).name });
     const here = env.current_ns orelse
         return error_catalog.raise(.current_namespace_missing, loc, .{ .sym = symbol_mod.asSymbol(args[0]).name });
     var opts = try parseReferOpts(rt, args[1..], loc);
