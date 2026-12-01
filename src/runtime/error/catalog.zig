@@ -400,7 +400,9 @@ pub const Code = enum {
     circular_require,
     /// args: `.{ .ns = "..." }` — raised when the active
     /// `Runtime.require_resolver` returns `null` for a requested
-    /// namespace name.
+    /// namespace name. Kind `.file_not_found`, so it is catchable as
+    /// `java.io.FileNotFoundException` as on the JVM: portable code detects
+    /// an optional namespace with `(catch java.io.FileNotFoundException _ …)`.
     lib_not_found,
     /// args: `.{ .ns = "...", .detail = "..." }` — raised when a lib's source
     /// is found but cannot be opened/read (ADR-0084). Distinct from
@@ -845,7 +847,7 @@ pub fn entry(comptime code: Code) Entry {
             .template = "Cyclic load dependency: {[chain]s}",
         },
         .lib_not_found => .{
-            .kind = .name_error,
+            .kind = .file_not_found,
             .phase = .analysis,
             .template = "Could not locate '{[ns]s}' on the require resolver",
         },
