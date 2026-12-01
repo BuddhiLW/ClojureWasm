@@ -133,6 +133,13 @@ fn writeWitType(w: *std.Io.Writer, ty: WitType) anyerror!void {
         },
         .own => |i| try w.print("own<{d}>", .{i}),
         .borrow => |i| try w.print("borrow<{d}>", .{i}),
+        .map => |m| {
+            try w.writeAll("map<");
+            try writeWitType(w, m.key.*);
+            try w.writeAll(", ");
+            try writeWitType(w, m.value.*);
+            try w.writeAll(">");
+        },
     }
 }
 
@@ -336,6 +343,10 @@ fn lower(rt: *Runtime, scratch: std.mem.Allocator, v: Value, ty: WitType, loc: S
         },
         .own => return .{ .own = try rawResourceHandle(v, owner, loc) },
         .borrow => return .{ .borrow = try rawResourceHandle(v, owner, loc) },
+        // zwasm v2.12.1 resolves WIT `map<k, v>` (v2.7.0 refused it as an
+        // unsupported type). ADR-0135 has no Clojure shape for it yet, so the
+        // param is refused loudly rather than guessed.
+        .map => return error_catalog.raise(.feature_not_supported, loc, .{ .name = "wasm/component-invoke: a WIT map param" }),
         // The tagged-vector shapes ADR-0135 amendment 2 settled, in the LOWER
         // direction: `[:ok v]` / `[:err e]` and `[:case-name payload]`, payload
         // slot optional. Both were `feature_not_supported`, so the shapes the
@@ -640,6 +651,7 @@ fn witTypeHoldsResource(ty: WitType) bool {
         } else false,
         .result => |r| (r.ok != null and witTypeHoldsResource(r.ok.?.*)) or
             (r.err != null and witTypeHoldsResource(r.err.?.*)),
+        .map => |m| witTypeHoldsResource(m.key.*) or witTypeHoldsResource(m.value.*),
         .prim, .enum_, .flags => false,
     };
 }
