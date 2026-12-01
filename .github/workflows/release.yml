@@ -215,11 +215,11 @@ jobs:
         include:
           - name: macos-aarch64
             runs-on: macos-15
-            zig-dir: zig-aarch64-macos-0.16.0
+            zig-dir: zig-aarch64-macos-0.17.1
             artifact: cljw-macos-aarch64
           - name: linux-x86_64
             runs-on: ubuntu-22.04
-            zig-dir: zig-x86_64-linux-0.16.0
+            zig-dir: zig-x86_64-linux-0.17.1
             artifact: cljw-linux-x86_64
     steps:
       - name: Checkout
@@ -229,7 +229,7 @@ jobs:
           # carries the PREVIOUS `.version`, and that is what the binary reports.
           ref: ${{ needs.preflight.outputs.sha }}
 
-      - name: Install Zig 0.16.0
+      - name: Install Zig 0.17.1
         shell: bash
         run: |
           set -euo pipefail

@@ -1,5 +1,5 @@
 {
-  description = "ClojureWasm — a Clojure runtime in Zig 0.16.0";
+  description = "ClojureWasm — a Clojure runtime in Zig 0.17.1";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -14,7 +14,7 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-        zig = zig-overlay.packages.${system}."0.16.0";
+        zig = zig-overlay.packages.${system}."0.17.1";
 
         # Cross-language benchmark runtimes (bench/compare_langs.sh). Pinned here
         # so `cljw vs <other runtime>` numbers are reproducible rather than
