@@ -594,9 +594,9 @@ pub fn parseRatioLiteral(rt: *Runtime, digits: []const u8, loc: error_mod.Source
 }
 
 /// Compile a `#"..."` reader-literal body into a regex Value via
-/// `runtime/regex/value.zig::alloc`. Cycle-1 compile errors surface
-/// as `feature_not_supported`; cycle 5 wires the
-/// `PatternSyntaxException`-aligned error messages (D-051).
+/// `runtime/regex/value.zig::alloc`. A literal is code: a construct cljw
+/// declines surfaces as the uncatchable `feature_not_supported`, a
+/// malformed pattern as the catchable invalid-pattern error (D-051).
 ///
 /// Return type is pinned to `AnalyzeError` so the per-variant
 /// CompileError set (UnexpectedToken / NotImplemented / etc.)
@@ -605,7 +605,7 @@ pub fn parseRatioLiteral(rt: *Runtime, digits: []const u8, loc: error_mod.Source
 pub fn parseRegexLiteral(rt: *Runtime, body: []const u8, loc: error_mod.SourceLocation) AnalyzeError!Value {
     return regex_value.alloc(rt, body, .{}) catch |err| switch (err) {
         error.OutOfMemory => return error.OutOfMemory,
-        else => return regex_value.raiseCompileError(err, loc),
+        else => return regex_value.raiseLiteralCompileError(err, loc),
     };
 }
 

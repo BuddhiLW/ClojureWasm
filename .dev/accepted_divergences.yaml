@@ -1181,9 +1181,15 @@ accepted:
   - id: "AD-060"
     area: "regex"
     summary: |-
-      Backreferences (`\1` … `\9`, `\k<name>`) raise the UNCATCHABLE
-      unsupported-feature error at pattern-compile time; Java compiles and
-      matches them. This is the RE2 posture, permanent by design, not a
+      Backreferences (`\1` … `\9`, `\k<name>`) are declined at
+      pattern-compile time; Java compiles and matches them. In a `#"..."`
+      literal the raise is the UNCATCHABLE unsupported-feature error. In a
+      pattern built from a runtime string (`re-pattern`, `Pattern/compile`,
+      the `String` regex methods) it is a catchable
+      IllegalArgumentException (amended 2026-12-01, issue #136: a runtime
+      pattern is data, possibly untrusted, and a server must be able to
+      refuse one without ending the process; the same reasoning that made
+      malformed JSON and EDN catchable). This is the RE2 posture, permanent by design, not a
       pending gap: cljw's matcher is a Pike-NFA (ADR-0031) whose worst case is
       linear in the input, which is the property that lets the playground run
       untrusted patterns without a ReDoS budget. A backreference makes
@@ -1197,12 +1203,12 @@ accepted:
       lookbehind, named groups `(?<name>…)` (+ `.group m "name"`), `\A \z \Z`,
       nested class unions `[a[b]]` / `&&` intersection, empty
       alternatives/groups.
-    example: '(re-pattern "(a)\\1") => cljw UNCATCHABLE "this regex feature … is not supported" / clj #"(a)\1" compiles and (re-matches #"(a)\1" "aa") => ["aa" "a"]'
+    example: '#"(a)\1" => cljw UNCATCHABLE "a regex backreference … is not supported"; (re-pattern "(a)\\1") => cljw catchable IllegalArgumentException with the same message / clj #"(a)\1" compiles and (re-matches #"(a)\1" "aa") => ["aa" "a"]'
     derives_from: "ADR-0031 (Pike-NFA, non-backtracking invariant — linear-time matching is the security property, F-002 finished form)."
-    pin: "test/e2e/regex_parity_gaps.sh — backref compile raises the uncatchable unsupported signal and a (catch Throwable …) does NOT swallow it."
+    pin: "test/e2e/regex_parity_gaps.sh — a backref LITERAL raises the uncatchable unsupported signal and a (catch Throwable …) does NOT swallow it; test/clj/suites/regex_test.clj — the same construct through re-pattern is a catchable IllegalArgumentException."
     check:
       expr: |-
-        (some? (re-matches (re-pattern "(a)\\1") "aa"))
+        (some? (re-matches #"(a)\1" "aa"))
       clj: 'true'
       cljw: 'aborts'
   - id: "AD-061"

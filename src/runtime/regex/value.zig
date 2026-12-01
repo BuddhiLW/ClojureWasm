@@ -130,28 +130,45 @@ fn ownedBytes(header: *HeapHeader) usize {
     return r.source_len + @sizeOf(@TypeOf(r.program.*));
 }
 
-/// Map a `CompileError` to the right catalog raise (shared by every surface
-/// that compiles a pattern). The split matters: a MALFORMED pattern is bad
-/// data (catchable, Java PatternSyntaxException parity); a valid-in-Java
-/// feature cljw rejects (backreferences — ADR-0031's non-backtracking
-/// invariant, the RE2 posture) stays the uncatchable unsupported signal.
+/// The construct a declined pattern used, for the error message; null when
+/// the pattern was not declined for an unsupported construct.
+fn declinedConstruct(err: anyerror) ?[]const u8 {
+    return switch (err) {
+        error.Backreference => "a regex backreference (\\N / \\k<name>; needs a backtracking engine)",
+        error.NotImplemented => "this regex construct (inline flag, Unicode property or class form)",
+        else => null,
+    };
+}
+
+/// Map a `CompileError` to the catalog raise for a pattern built from a
+/// RUNTIME STRING (`re-pattern`, `Pattern/compile`, the `String` regex
+/// methods). Such a pattern is data, possibly untrusted, so every rejection
+/// is catchable: a malformed pattern (Java PatternSyntaxException parity), a
+/// resource bound, and a valid-in-Java construct cljw declines
+/// (backreferences, ADR-0031's non-backtracking invariant). A server must be
+/// able to refuse one bad pattern without ending the process (AD-060 as
+/// amended; a `#"..."` literal goes through `raiseLiteralCompileError`).
 pub fn raiseCompileError(err: anyerror, loc: SourceLocation) error_catalog.ClojureWasmError {
+    if (declinedConstruct(err)) |name|
+        return error_catalog.raise(.regex_construct_not_supported, loc, .{ .name = name });
     return switch (err) {
         error.OutOfMemory => error.OutOfMemory,
         // INV-1: a nested-counted-repetition compile-bomb is a catchable error.
         error.PatternTooLarge => error_catalog.raise(.regex_pattern_too_large, loc, .{}),
         // Too many groups is a resource bound, like PatternTooLarge: catchable.
         error.TooManyGroups => error_catalog.raise(.regex_too_many_groups, loc, .{ .max = compile.MAX_CAPTURE_GROUPS }),
-        // AD-060: the declined backreference stays the uncatchable unsupported
-        // signal, but names the construct.
-        error.Backreference => error_catalog.raise(.feature_not_supported, loc, .{
-            .name = "a regex backreference (\\N / \\k<name>; needs a backtracking engine)",
-        }),
-        error.NotImplemented => error_catalog.raise(.feature_not_supported, loc, .{
-            .name = "this regex construct (inline flag, Unicode property or class form)",
-        }),
         else => error_catalog.raise(.regex_pattern_invalid, loc, .{ .reason = @errorName(err) }),
     };
+}
+
+/// The same mapping for a `#"..."` LITERAL. A literal is code, so a declined
+/// construct stays the uncatchable unsupported-feature signal that a
+/// `(catch Throwable …)` must not swallow (AD-060). Everything else is as
+/// for a runtime string.
+pub fn raiseLiteralCompileError(err: anyerror, loc: SourceLocation) error_catalog.ClojureWasmError {
+    if (declinedConstruct(err)) |name|
+        return error_catalog.raise(.feature_not_supported, loc, .{ .name = name });
+    return raiseCompileError(err, loc);
 }
 
 pub fn registerGcHooks() void {

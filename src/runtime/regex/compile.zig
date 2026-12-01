@@ -1022,61 +1022,38 @@ const Parser = struct {
                     }
                     continue;
                 }
-                if (self.peek() == @as(?u8, 'u')) {
-                    _ = self.advance();
-                    const cp = try self.parseHex4();
-                    if (cp < 0x80) {
-                        cur.cls.set(@intCast(cp));
-                    } else {
-                        cur.has_unicode = true;
-                        try cur.uset.add(self.arena, cp, cp);
-                    }
+            }
+            // One member: a single character in any spelling (a plain byte,
+            // a UTF-8 codepoint, `\uXXXX`, or an escaped literal such as `\]`
+            // or `\t`), or a class escape (`\d`, `\w`, ...) that cannot bound
+            // a range.
+            const lo = switch (try self.parseClassMember(c)) {
+                .char => |cp| cp,
+                .set => |sub| {
+                    for (0..cur.cls.bits.len) |i| cur.cls.bits[i] |= sub.bits[i];
                     continue;
-                }
-                const esc = try self.parseEscape();
-                switch (esc) {
-                    .lit => |b| cur.cls.set(b),
-                    .class => |sub| {
-                        for (0..cur.cls.bits.len) |i| cur.cls.bits[i] |= sub.bits[i];
-                    },
-                    else => return CompileError.InvalidEscape,
-                }
-                continue;
-            }
-            if (c >= 0x80) {
-                // Decode the full UTF-8 codepoint from the pattern source.
-                const cp = try self.decodeClassCodepoint(c);
-                cur.has_unicode = true;
-                // A cp-cp range (`[à-ö]`).
-                if (self.peek() == @as(?u8, '-') and
-                    self.pos + 1 < self.src.len and
-                    self.src[self.pos + 1] != ']')
-                {
-                    _ = self.advance(); // consume '-'
-                    const c2 = self.advance() orelse return CompileError.UnclosedClass;
-                    if (c2 < 0x80) return CompileError.NotImplemented;
-                    const cp2 = try self.decodeClassCodepoint(c2);
-                    if (cp > cp2) return CompileError.InvalidQuantifier;
-                    try cur.uset.add(self.arena, cp, cp2);
-                } else {
-                    try cur.uset.add(self.arena, cp, cp);
-                }
-                continue;
-            }
-            // Range a-z: peek `-` and the following char is not `]`.
+                },
+            };
+            // Range `lo-hi`: a `-` that is not the last member. Before a nested
+            // class (`[a-[b]]`) Java reads the `-` as a literal, so that is
+            // left to the next iterations.
             if (self.peek() == @as(?u8, '-') and
                 self.pos + 1 < self.src.len and
-                self.src[self.pos + 1] != ']')
+                self.src[self.pos + 1] != ']' and
+                self.src[self.pos + 1] != '[')
             {
                 _ = self.advance(); // consume '-'
-                const hi = self.advance() orelse return CompileError.UnclosedClass;
-                // Escaped range endpoint (e.g. `[a-\d]`) unsupported.
-                if (hi == '\\') return CompileError.NotImplemented;
-                if (c > hi) return CompileError.InvalidQuantifier;
-                var b: u16 = c;
-                while (b <= hi) : (b += 1) cur.cls.set(@intCast(b));
+                const h = self.advance() orelse return CompileError.UnclosedClass;
+                // A class escape cannot end a range (`[a-\d]`): Java rejects it
+                // as an illegal character range, so it is a malformed pattern.
+                const hi = switch (try self.parseClassMember(h)) {
+                    .char => |cp| cp,
+                    .set => return CompileError.InvalidQuantifier,
+                };
+                if (lo > hi) return CompileError.InvalidQuantifier;
+                try addClassRange(self.arena, &cur, lo, hi);
             } else {
-                cur.cls.set(c);
+                try addClassRange(self.arena, &cur, lo, lo);
             }
         }
         var result: ClassSet = undefined;
@@ -1096,6 +1073,35 @@ const Parser = struct {
             }
         }
         return result;
+    }
+
+    const ClassMember = union(enum) { char: u21, set: CharClass };
+
+    /// One class member whose FIRST byte (already consumed) is `first`. A
+    /// single character, however it is spelled, is `.char`, so it can bound
+    /// a range; a class escape (`\d`, `\W`, `\s`, ...) is `.set`.
+    fn parseClassMember(self: *Parser, first: u8) CompileError!ClassMember {
+        if (first >= 0x80) return .{ .char = try self.decodeClassCodepoint(first) };
+        if (first != '\\') return .{ .char = first };
+        if (self.peek() == @as(?u8, 'u')) {
+            _ = self.advance();
+            return .{ .char = try self.parseHex4() };
+        }
+        return switch (try self.parseEscape()) {
+            .lit => |b| .{ .char = b },
+            .class => |sub| .{ .set = sub },
+            else => CompileError.InvalidEscape,
+        };
+    }
+
+    /// Add the inclusive range `lo..hi` to a class level: the ASCII part to
+    /// the byte bitmap, the rest to the codepoint set.
+    fn addClassRange(arena: std.mem.Allocator, cur: *ClassSet, lo: u21, hi: u21) CompileError!void {
+        var b: u21 = lo;
+        while (b <= hi and b < 0x80) : (b += 1) cur.cls.set(@intCast(b));
+        if (hi < 0x80) return;
+        cur.has_unicode = true;
+        try cur.uset.add(arena, @max(lo, 0x80), hi);
     }
 
     /// Decode one UTF-8 codepoint whose FIRST byte (already consumed) is

@@ -66,3 +66,64 @@
   (is (= :caught
          (try (do (re-pattern "(a{65535}){65535}") :uncaught)
               (catch IllegalArgumentException _ :caught)))))  ; inv1_compile_bomb_catchable
+
+;; Issue #136, AD-060 as amended: a pattern built from a runtime string is
+;; data, so a construct cljw declines is a catchable IllegalArgumentException
+;; that names the construct. The same construct in a #"..." literal is code
+;; and stays uncatchable; that half is a process-boundary check in
+;; test/e2e/regex_parity_gaps.sh.
+(defn- declined [f]
+  (try (f) :compiled
+       (catch IllegalArgumentException e (ex-message e))))
+
+(deftest a-declined-construct-in-a-runtime-pattern-is-catchable
+  (testing "a backreference, through every runtime surface"
+    (is (re-find #"regex backreference" (declined #(re-pattern "(a)\\1"))))
+    (is (re-find #"regex backreference" (declined #(re-pattern "(?<n>a)\\k<n>"))))
+    (is (re-find #"regex backreference"
+                 (declined #(java.util.regex.Pattern/compile "(a)\\1"))))
+    (is (re-find #"regex backreference" (declined #(.split "aa" "(a)\\1")))))
+  (testing "an inline flag group cljw does not implement"
+    (is (re-find #"not supported in ClojureWasm" (declined #(re-pattern "a(?i)b")))))
+  (testing "the process goes on and the next pattern compiles"
+    (is (= "aa" (do (declined #(re-pattern "(a)\\1"))
+                    (re-matches (re-pattern "a+") "aa"))))))
+
+;; Issue #135: a range endpoint may be spelled as an escaped literal. The
+;; patterns are built with re-pattern so each case states the exact source the
+;; compiler sees. Every expected value was read from java.util.regex.
+(defn- whole [pattern s] (re-matches (re-pattern pattern) s))
+
+(deftest a-class-range-may-start-with-an-escaped-character
+  (is (= "demo" (whole "[\\]-~]+" "demo")))
+  (is (= "-./" (whole "[\\--/]+" "-./")))
+  (is (= "\n" (whole "[\\t-\\r]" "\n")))
+  (is (= "AZ" (whole "[\\u0041-\\u005A]+" "AZ"))))
+
+(deftest a-class-range-may-end-with-an-escaped-character
+  (is (= "AZ[" (whole "[&-\\[]+" "AZ[")))
+  (is (nil? (whole "[&-\\[]+" "a")))
+  (is (= "+,-" (whole "[+-\\-]+" "+,-")))
+  (testing "ranges with escaped endpoints sit beside plain ones"
+    (is (= "a/b.c" (whole "[!-$&-\\[\\]-~]+" "a/b.c")))
+    (is (nil? (whole "[!-$&-\\[\\]-~]+" "%")))))
+
+(deftest a-class-range-may-cross-from-ASCII-into-Unicode
+  (is (= "zé" (whole "[a-é]+" "zé")))
+  (is (= "zé" (whole "[a-\\u00e9]+" "zé")))
+  (is (nil? (whole "[a-é]+" "A"))))
+
+(deftest a-class-escape-is-a-member-not-a-range-endpoint
+  (testing "after a class escape the dash is a literal"
+    (is (= "5-z" (whole "[\\d-z]+" "5-z")))
+    (is (nil? (whole "[\\d-z]+" "a"))))
+  (testing "before a nested class the dash is a literal"
+    (is (= "a-b" (whole "[a-[b]]+" "a-b"))))
+  (testing "a class escape cannot end a range: a malformed pattern, catchable"
+    (is (= :caught
+           (try (do (re-pattern "[a-\\d]") :uncaught)
+                (catch IllegalArgumentException _ :caught)))))
+  (testing "a reversed range with an escaped endpoint is malformed too"
+    (is (= :caught
+           (try (do (re-pattern "[z-\\]]") :uncaught)
+                (catch IllegalArgumentException _ :caught))))))

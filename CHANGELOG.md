@@ -9,21 +9,21 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
 
 ### Changed
 
-- Run the `map`, `filter`, `remove` and `take` transducer stages as native
-  reducing functions, including stages composed with `comp` or user-written
-  transducers. Preserve init, completion, early termination, lazy `apply`
-  tails and per-reduction `take` state. Lazy collection arities are unchanged.
-- GC allocation records use 16 rather than 24 bytes on 64-bit hosts, reducing
-  the allocation side table and its copying traffic without changing the
-  collector or its trigger policy. Retained-heap churn used about 17 MiB less
-  peak RSS in repeated A/B measurements. Throughput remains above babashka;
-  see `bench/vs_bb/gc_records.md` for the partial result and regression checks.
-- The VM flattens a call into a variadic fn when the call supplies exactly the
-  required arity (the shape `comp` produces), and `reduce` over a range or a
-  vector resolves a fixed-arity reducing fn once instead of per element.
-  `transduce` runs 4.7% fewer instructions and `reduce (map ...)` 1.9% fewer;
-  no `bench/vs_bb` workload got more than 0.4% slower. Raw samples are in
-  `bench/vs_bb/reduce_vm_step.yaml`.
+- `require` of a namespace that is not on the load path raises
+  `java.io.FileNotFoundException`, as on the JVM, so the usual probe for an
+  optional namespace, `(try (require 'x) (catch java.io.FileNotFoundException
+  _ …))`, works (#137). It was a `RuntimeException`. The uncaught report is
+  headed "File not found" where it was "Name error"; the message is
+  unchanged. `alias` and `refer` of a namespace that is not loaded look for
+  no file and now report "No namespace".
+- A regex construct cljw declines (a backreference, an unsupported inline
+  flag or class form) is now a catchable `IllegalArgumentException` when the
+  pattern comes from a runtime string: `re-pattern`, `Pattern/compile` and
+  the `String` regex methods (#136). It used to end the process even inside
+  `(try … (catch Throwable …))`, so a server could not refuse one bad
+  pattern. The same construct in a `#"..."` literal is code and stays the
+  uncatchable unsupported-feature error. This amends accepted divergence
+  AD-060.
 - **cljw builds with Zig 0.17.1, and only 0.17.1.** `minimum_zig_version`,
   CI, release, flake and the documentation move from 0.16.0. The source
   follows 0.17's standard library: `std.lang` for `std.builtin`,
@@ -42,6 +42,36 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
   an unsupported type before), and `wasm/component-exports` prints it.
 - **A Ring handler sees `:request-method :query`** for an HTTP QUERY request,
   a method 0.17's `std.http` parses and 0.16's did not.
+
+### Fixed
+
+- A regex character-class range may have an escaped endpoint (#135). A range
+  that started with an escaped character, such as `[\]-~]`, compiled to three
+  separate members and silently never matched; one that ended with an escaped
+  character, such as `[&-\[]`, did not compile. Both now match as in
+  `java.util.regex`, as do ranges that cross from ASCII into Unicode
+  (`[a-é]`) and a `-` before a nested class (`[a-[b]]`). A class escape as a
+  range end (`[a-\d]`) is a catchable invalid-pattern error, as on the JVM.
+
+## [1.15.9] - 2026-12-01
+
+### Changed
+
+- Run the `map`, `filter`, `remove` and `take` transducer stages as native
+  reducing functions, including stages composed with `comp` or user-written
+  transducers. Preserve init, completion, early termination, lazy `apply`
+  tails and per-reduction `take` state. Lazy collection arities are unchanged.
+- GC allocation records use 16 rather than 24 bytes on 64-bit hosts, reducing
+  the allocation side table and its copying traffic without changing the
+  collector or its trigger policy. Retained-heap churn used about 17 MiB less
+  peak RSS in repeated A/B measurements. Throughput remains above babashka;
+  see `bench/vs_bb/gc_records.md` for the partial result and regression checks.
+- The VM flattens a call into a variadic fn when the call supplies exactly the
+  required arity (the shape `comp` produces), and `reduce` over a range or a
+  vector resolves a fixed-arity reducing fn once instead of per element.
+  `transduce` runs 4.7% fewer instructions and `reduce (map ...)` 1.9% fewer;
+  no `bench/vs_bb` workload got more than 0.4% slower. Raw samples are in
+  `bench/vs_bb/reduce_vm_step.yaml`.
 
 ## [1.15.8] - 2026-11-11
 
