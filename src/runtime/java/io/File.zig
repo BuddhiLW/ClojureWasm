@@ -180,8 +180,9 @@ fn isAbsolute(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation)
 
 /// Process cwd path (D-357): `std.process.currentPathAlloc` is the Zig 0.16
 /// io-model accessor (the removed `getCwd`/`realpath` were renamed to
-/// `currentPath`). Caller frees.
-fn cwdAlloc(rt: *Runtime, loc: SourceLocation) anyerror![]u8 {
+/// `currentPath`). Caller frees. Zig 0.17 returns it NUL-terminated; the
+/// sentinel type is kept so `free` releases the length that was allocated.
+fn cwdAlloc(rt: *Runtime, loc: SourceLocation) anyerror![:0]u8 {
     return std.process.currentPathAlloc(rt.io, rt.gpa) catch
         return error_catalog.raise(.file_io_error, loc, .{ .op = "getAbsolutePath", .path = ".", .detail = "cannot read the current directory" });
 }
