@@ -484,6 +484,13 @@ pub const Code = enum {
     /// catchable IllegalArgumentException (JVM's `PatternSyntaxException` is also
     /// an IllegalArgumentException), not an OOM that ends the process (INV-1).
     regex_pattern_too_large,
+    /// args: `.{ .name }` — a pattern built from a RUNTIME STRING uses a
+    /// construct that is valid Java and that cljw declines (a backreference,
+    /// an unsupported inline flag or class form). The pattern is data, so
+    /// this is a catchable IllegalArgumentException; the same construct in a
+    /// `#"..."` literal is code and stays the uncatchable
+    /// `feature_not_supported` (AD-060 as amended).
+    regex_construct_not_supported,
     /// args: `.{ .max }` — the pattern declares more capturing groups than
     /// `compile.MAX_CAPTURE_GROUPS`. A resource bound like
     /// `regex_pattern_too_large`, so the same catchable `.value_error`.
@@ -1833,6 +1840,11 @@ pub fn entry(comptime code: Code) Entry {
             .kind = .value_error,
             .phase = .eval,
             .template = "re-pattern: the regular expression is too large to compile",
+        },
+        .regex_construct_not_supported => .{
+            .kind = .value_error,
+            .phase = .eval,
+            .template = "{[name]s} is not supported in ClojureWasm",
         },
         .regex_too_many_groups => .{
             .kind = .value_error,

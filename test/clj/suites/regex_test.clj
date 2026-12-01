@@ -66,3 +66,25 @@
   (is (= :caught
          (try (do (re-pattern "(a{65535}){65535}") :uncaught)
               (catch IllegalArgumentException _ :caught)))))  ; inv1_compile_bomb_catchable
+
+;; Issue #136, AD-060 as amended: a pattern built from a runtime string is
+;; data, so a construct cljw declines is a catchable IllegalArgumentException
+;; that names the construct. The same construct in a #"..." literal is code
+;; and stays uncatchable; that half is a process-boundary check in
+;; test/e2e/regex_parity_gaps.sh.
+(defn- declined [f]
+  (try (f) :compiled
+       (catch IllegalArgumentException e (ex-message e))))
+
+(deftest a-declined-construct-in-a-runtime-pattern-is-catchable
+  (testing "a backreference, through every runtime surface"
+    (is (re-find #"regex backreference" (declined #(re-pattern "(a)\\1"))))
+    (is (re-find #"regex backreference" (declined #(re-pattern "(?<n>a)\\k<n>"))))
+    (is (re-find #"regex backreference"
+                 (declined #(java.util.regex.Pattern/compile "(a)\\1"))))
+    (is (re-find #"regex backreference" (declined #(.split "aa" "(a)\\1")))))
+  (testing "an inline flag group cljw does not implement"
+    (is (re-find #"not supported in ClojureWasm" (declined #(re-pattern "a(?i)b")))))
+  (testing "the process goes on and the next pattern compiles"
+    (is (= "aa" (do (declined #(re-pattern "(a)\\1"))
+                    (re-matches (re-pattern "a+") "aa"))))))

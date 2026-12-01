@@ -24,6 +24,14 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
   `transduce` runs 4.7% fewer instructions and `reduce (map ...)` 1.9% fewer;
   no `bench/vs_bb` workload got more than 0.4% slower. Raw samples are in
   `bench/vs_bb/reduce_vm_step.yaml`.
+- A regex construct cljw declines (a backreference, an unsupported inline
+  flag or class form) is now a catchable `IllegalArgumentException` when the
+  pattern comes from a runtime string: `re-pattern`, `Pattern/compile` and
+  the `String` regex methods (#136). It used to end the process even inside
+  `(try … (catch Throwable …))`, so a server could not refuse one bad
+  pattern. The same construct in a `#"..."` literal is code and stays the
+  uncatchable unsupported-feature error. This amends accepted divergence
+  AD-060.
 
 ## [1.15.8] - 2026-11-11
 
