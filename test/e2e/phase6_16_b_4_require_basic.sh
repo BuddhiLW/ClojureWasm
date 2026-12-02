@@ -62,8 +62,8 @@ esac
 
 # --- (3) unknown namespace → lib_not_found ---
 got="$("$BIN" -e "(require 'no.such.ns)" 2>&1 || true)"
-if ! grep -q 'Name error' <<<"$got"; then
-    fail "require_unknown_kind: missing [name_error] tag (got '$got')"
+if ! grep -q 'File not found' <<<"$got"; then
+    fail "require_unknown_kind: missing the 'File not found' kind label (got '$got')"
 fi
 if ! grep -q "Could not locate" <<<"$got"; then
     fail "require_unknown_template: missing 'Could not locate' wording (got '$got')"

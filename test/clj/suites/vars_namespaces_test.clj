@@ -30,7 +30,7 @@
     (is (= "HI" (ev "(alias (quote str) (quote clojure.string)) (str/upper-case \"hi\")")) "alias-use")
     (is (true? (ev "(do (alias (quote s) (quote clojure.set)) (contains? (ns-aliases *ns*) (quote s)))")) "ns-aliases")
     (is (= 'clojure.walk (ev "(do (alias (quote w) (quote clojure.walk)) (ns-name ((ns-aliases *ns*) (quote w))))")) "alias-target")
-    (is (thrown-with-msg? Throwable #"Could not locate" (ev "(alias (quote x) (quote no.such.ns))")) "alias-unknown")))
+    (is (thrown-with-msg? Throwable #"No namespace" (ev "(alias (quote x) (quote no.such.ns))")) "alias-unknown")))
 
 (def ^:dynamic *p15-x* 0)
 
@@ -177,6 +177,25 @@
     (is (= "ab" (ev "(let [s (quote [clojure.string :as cs])] (require s)) (cs/lower-case \"AB\")")) "require-as-alias")
     (is (= "OK" (ev "(require '[clojure.string :as s]) (s/upper-case \"ok\")")) "literal-still")
     (is (thrown-with-msg? Throwable #"Could not locate" (require 'p15.no.such.lib)) "missing-lib (from phase15_require_fs)")))
+
+;; Issue #137: a namespace that is not on the load path raises
+;; java.io.FileNotFoundException, as on the JVM, so the usual probe for an
+;; optional namespace works. `refer` and `alias` look for no file: they raise
+;; "No namespace".
+(deftest a-missing-namespace-is-a-file-not-found
+  (is (= :absent
+         (try (require 'p15.no.such.optional.lib) :present
+              (catch java.io.FileNotFoundException _ :absent))))
+  (testing "the supertypes still catch it"
+    (is (= :io (try (require 'p15.no.such.optional.lib)
+                    (catch java.io.IOException _ :io))))
+    (is (= :ex (try (require 'p15.no.such.optional.lib)
+                    (catch Exception _ :ex)))))
+  (testing "refer of a namespace that is not loaded is not a missing file"
+    (is (= :no-namespace
+           (try (refer 'p15.no.such.optional.lib) :referred
+                (catch java.io.FileNotFoundException _ :file-not-found)
+                (catch Exception _ :no-namespace))))))
 
 (deftest p15-ns-import
   (testing "phase15_ns_import"

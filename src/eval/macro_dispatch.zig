@@ -227,6 +227,9 @@ pub fn narrowCallFnError(e: anyerror, loc: SourceLocation) ExpandError {
         error.ArithmeticError => error.ArithmeticError,
         error.IndexError => error.IndexError,
         error.IoError => error.IoError,
+        // A missing file or namespace met while a macro expands (a `require`
+        // or `slurp` in its body) stays the catchable FileNotFoundException.
+        error.FileNotFound => error.FileNotFound,
         error.InternalError => error.InternalError,
         // A macro that THROWS — `(defmacro m [] (throw (ex-info …)))`, and
         // every argument-validating macro in clojure.core — raises

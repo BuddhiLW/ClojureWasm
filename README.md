@@ -154,6 +154,27 @@ A Clojure library compiled by [jolt](https://github.com/jolt-lang/jolt)
 arrays and the jolt build are in [`docs/examples/ffi`](./docs/examples/ffi/README.md)
 and [`docs/examples/ffi/jolt`](./docs/examples/ffi/jolt/README.md).
 
+## Fractal explorer
+
+One picture, nineteen engines: kernels in Zig, C and Rust compiled to Wasm and
+run by `cljw`, plain Clojure on `cljw` and on the JVM,
+[raster](https://github.com/replikativ/raster) on the JVM, CUDA on the GPU,
+and Wasm in the browser tab. The page zooms and pans the Mandelbrot set, the
+Burning Ship, the Tricorn and the cubic Multibrot (each also as a Julia set),
+and compares any two engines side by side. Every exact engine paints the same
+bytes, checked against `golden.edn`.
+
+```sh
+zig build -Dwasm -Doptimize=ReleaseSafe
+zig-out/bin/cljw docs/examples/fractal/server.clj        # page + cljw engines, :8080
+(cd docs/examples/fractal/jvm && clojure -M:jvm:serve)   # optional: raster + CUDA, :8081
+```
+
+Open http://localhost:8080. On a 512x512 frame at 256 iterations, the Rust
+kernel on the zwasm JIT renders in 250 ms, plain Clojure on `cljw` in 4.6 s,
+and CUDA f64 in 3.2 ms. Engines, layout and the full tables are in
+[`docs/examples/fractal`](./docs/examples/fractal/README.md).
+
 ## How it works
 
 ```mermaid

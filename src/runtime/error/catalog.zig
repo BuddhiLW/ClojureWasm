@@ -400,7 +400,9 @@ pub const Code = enum {
     circular_require,
     /// args: `.{ .ns = "..." }` — raised when the active
     /// `Runtime.require_resolver` returns `null` for a requested
-    /// namespace name.
+    /// namespace name. Kind `.file_not_found`, so it is catchable as
+    /// `java.io.FileNotFoundException` as on the JVM: portable code detects
+    /// an optional namespace with `(catch java.io.FileNotFoundException _ …)`.
     lib_not_found,
     /// args: `.{ .ns = "...", .detail = "..." }` — raised when a lib's source
     /// is found but cannot be opened/read (ADR-0084). Distinct from
@@ -484,6 +486,13 @@ pub const Code = enum {
     /// catchable IllegalArgumentException (JVM's `PatternSyntaxException` is also
     /// an IllegalArgumentException), not an OOM that ends the process (INV-1).
     regex_pattern_too_large,
+    /// args: `.{ .name }` — a pattern built from a RUNTIME STRING uses a
+    /// construct that is valid Java and that cljw declines (a backreference,
+    /// an unsupported inline flag or class form). The pattern is data, so
+    /// this is a catchable IllegalArgumentException; the same construct in a
+    /// `#"..."` literal is code and stays the uncatchable
+    /// `feature_not_supported` (AD-060 as amended).
+    regex_construct_not_supported,
     /// args: `.{ .max }` — the pattern declares more capturing groups than
     /// `compile.MAX_CAPTURE_GROUPS`. A resource bound like
     /// `regex_pattern_too_large`, so the same catchable `.value_error`.
@@ -845,7 +854,7 @@ pub fn entry(comptime code: Code) Entry {
             .template = "Cyclic load dependency: {[chain]s}",
         },
         .lib_not_found => .{
-            .kind = .name_error,
+            .kind = .file_not_found,
             .phase = .analysis,
             .template = "Could not locate '{[ns]s}' on the require resolver",
         },
@@ -1833,6 +1842,11 @@ pub fn entry(comptime code: Code) Entry {
             .kind = .value_error,
             .phase = .eval,
             .template = "re-pattern: the regular expression is too large to compile",
+        },
+        .regex_construct_not_supported => .{
+            .kind = .value_error,
+            .phase = .eval,
+            .template = "{[name]s} is not supported in ClojureWasm",
         },
         .regex_too_many_groups => .{
             .kind = .value_error,
