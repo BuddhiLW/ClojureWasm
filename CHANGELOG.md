@@ -7,6 +7,8 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
 
 ## [Unreleased]
 
+## [1.15.10] - 2026-12-02
+
 ### Added
 
 - The README introduces the fractal explorer (`docs/examples/fractal`): the
