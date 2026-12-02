@@ -7,6 +7,11 @@ first stable `1.0.0` tag; pre-1.0 `alpha` / `rc` tags may still change surfaces.
 
 ## [Unreleased]
 
+### Added
+
+- The README introduces the fractal explorer (`docs/examples/fractal`): the
+  nineteen engines, how to run it, and three of its measured frame times.
+
 ### Changed
 
 - `require` of a namespace that is not on the load path raises
