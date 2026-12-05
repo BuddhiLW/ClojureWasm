@@ -1,5 +1,5 @@
 //! Mandelbrot RGBA8 kernel, freestanding with no imports.
-//! Build from the repository root (Zig 0.16.0):
+//! Build from the repository root (Zig 0.17.1):
 //! zig build-exe docs/examples/fractal/kernel.zig -target wasm32-freestanding -O ReleaseFast -fstrip -fno-entry -rdynamic -femit-bin=docs/examples/fractal/kernel.wasm
 //! zig build-exe docs/examples/fractal/kernel.zig -target wasm32-freestanding -mcpu=generic+simd128 -O ReleaseFast -fstrip -fno-entry -rdynamic -femit-bin=docs/examples/fractal/kernel_simd.wasm
 //! ABI: set_view(f64, f64, f64) -> i32 (0 finite, -1 nonfinite);

@@ -2,17 +2,33 @@
     .name = .cljw,
     .version = "1.15.9",
     .fingerprint = 0x1869d207073beffa,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .zlinter = .{
-            .url = "git+https://github.com/kurtwagner/zlinter?ref=0.16.x#9b4d67b9725e7137ac876cc628fe5dd2ca5a2681",
-            .hash = "zlinter-0.0.1-OjQ08c7oCwDIwhlde7eDKMACNTsqAhGXy5vB7GdfGobG",
+            .url = "git+https://github.com/kurtwagner/zlinter?ref=0.17.x#e1f92a1159a36fa301730596f742d0f66e60908d",
+            .hash = "zlinter-0.0.1-OjQ08aZsFgB3c_awcIosz3PylM-2Xui24XuPsEONY3n1",
             // Development-only: build-lint.zig is configured only by
             // `zig build lint`; normal and release builds must stay offline.
             .lazy = true,
         },
         // zwasm v2 embedding API (F-001 / D-037). `lazy` so the DEFAULT build +
         // gate never resolve it — only `-Dwasm` (b.lazyDependency) does.
+        //
+        // 2026-12-01: PINNED to fork `main` at 7f21a997 (fork PR #11 merge):
+        // upstream zwasm/zwasm main 25c9eb963 (v2.12.1, which needs Zig
+        // 0.17.1) plus the two fork-only patches, re-applied as fork PR #2
+        // (the interp's native-stack limit is the calling thread's) and fork
+        // PR #3 (a by-name JIT invoke is served from `CompiledWasm.exports`),
+        // plus FORK.md. The same day the pin was tried on the upstream tag
+        // v2.12.1 alone (db8a51b4, user direction): upstream carries the six
+        // cljw-found fixes (#460, #461, #571, #634, #638, #639) but not those
+        // two, and wasm_thread_hop_test fell to 12 of 14 (the two `:interp`
+        // hops from a `future`) while a JIT call cost 1415 ns on a tiny
+        // module against 5172 ns on the 47 KB one. Both patches are upstream
+        // PRs, zwasm/zwasm#791 (per-thread native-stack limit, fixes #695)
+        // and zwasm/zwasm#792 (by-name invoke from CompiledWasm.exports); the
+        // pin returns to an upstream tag once both merge and a tag carries
+        // them.
         //
         // 2026-10-24: pinned to 787bf6c9, the head of fork PR #9
         // (fix/component-go-reactor-init), stacked on #8 (22c2dc9f,
@@ -101,8 +117,8 @@
         // moment anything else claims that name. The `.hash` is
         // content-addressed, so the host of the URL never changes it.
         .zwasm = .{
-            .url = "git+https://github.com/BuddhiLW/zwasm.git?ref=fix/component-go-reactor-init#787bf6c93c2b799305c4ee35b7f7f183e0408e13",
-            .hash = "zwasm-2.7.0-FT1FvzhhnwCWJOlb95vNM0JTRiQDhERDVHbj-KpHF-9a",
+            .url = "git+https://github.com/BuddhiLW/zwasm.git?ref=main#7f21a99733fd62776b650fd6bbbf50ca62f9a51b",
+            .hash = "zwasm-2.12.1-FT1FvyP2pwCNRNG6NGU9nJL51Y4v89wsSM5TtX0ozceJ",
             .lazy = true,
         },
     },

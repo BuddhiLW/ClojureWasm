@@ -42,7 +42,6 @@
 const std = @import("std");
 const Form = @import("../form.zig").Form;
 const TaggedForm = @import("../form.zig").TaggedForm;
-const FormData = @import("../form.zig").FormData;
 const SymbolRef = @import("../form.zig").SymbolRef;
 const node_mod = @import("../node.zig");
 const Node = node_mod.Node;
@@ -440,7 +439,7 @@ fn staticFieldValue(rt: *Runtime, sf: *const @import("../../runtime/type_descrip
             .time_zone_offset_min => @import("../../runtime/time/zone_offset.zig").make(rt, .{ .seconds = -18 * 3600 }) catch |e| return coerceConstErr(e),
             .time_zone_offset_max => @import("../../runtime/time/zone_offset.zig").make(rt, .{ .seconds = 18 * 3600 }) catch |e| return coerceConstErr(e),
         },
-        .host_enum => |he| try @import("../../runtime/host_enum.zig").singleton(rt, @enumFromInt(he.enum_idx), he.ordinal),
+        .host_enum => |he| try @import("../../runtime/host_enum.zig").singleton(rt, @fromBackingInt(he.enum_idx), he.ordinal),
         .math_context => |which| try @import("../../runtime/math_context.zig").singleton(rt, which),
         .date_time_formatter => |idx| @import("../../runtime/time/date_time_formatter_value.zig").isoConstant(rt, idx) catch |e| return coerceConstErr(e),
         // BigDecimal ZERO/ONE/TWO/TEN (ADR-0174 D7): a scale-0 BigDecimal
@@ -725,7 +724,7 @@ pub fn resolveDescriptorByKey(rt: *Runtime, key: []const u8) !?*const type_descr
 pub fn resolveClassValue(rt: *Runtime, env: *Env, sym_ns: ?[]const u8, sym_name: []const u8) !?Value {
     var buf: [256]u8 = undefined;
     const cname = if (sym_ns) |nsn|
-        (std.fmt.bufPrint(&buf, "{s}.{s}", .{ nsn, sym_name }) catch return null)
+        (std.mem.print(&buf, "{s}.{s}", .{ nsn, sym_name }) catch return null)
     else
         resolveClassImport(env, sym_name);
     if (try resolveDescriptorByKey(rt, cname)) |td|
@@ -759,7 +758,7 @@ pub fn resolveClassValue(rt: *Runtime, env: *Env, sym_ns: ?[]const u8, sym_name:
     if (sym_ns == null and std.mem.findScalar(u8, cname, '.') == null) {
         if (env.current_ns) |cur_ns| {
             var qbuf: [512]u8 = undefined;
-            if (std.fmt.bufPrint(&qbuf, "{s}.{s}", .{ cur_ns.name, cname })) |qualified| {
+            if (std.mem.print(&qbuf, "{s}.{s}", .{ cur_ns.name, cname })) |qualified| {
                 if (rt.types.get(qualified)) |td| return try type_descriptor.makeTypeDescriptorRef(rt, td);
             } else |_| {
                 // Namespace + name longer than the buffer: no registered key
@@ -898,7 +897,7 @@ fn analyzeSymbol(
         // namespace LOADS, and the ref errors only if actually evaluated. Covers
         // both call-head and value positions (both reach analyzeSymbol). AD-008.
         if (isDeferredHostNs(ns_name)) {
-            const full = try std.fmt.allocPrint(arena, "{s}/{s}", .{ ns_name, sym.name });
+            const full = try arena.print("{s}/{s}", .{ ns_name, sym.name });
             const items = try arena.alloc(Form, 2);
             items[0] = .{ .data = .{ .symbol = .{ .ns = "cljw.internal", .name = "__unsupported-host-ref" } }, .location = form.location };
             items[1] = .{ .data = .{ .string = full }, .location = form.location };
@@ -1241,7 +1240,7 @@ fn analyzeCall(
     if (callee.* == .var_ref and callee.var_ref.var_ptr.flags.unsupported) {
         const vp = callee.var_ref.var_ptr;
         var name_buf: [256]u8 = undefined;
-        const written = std.fmt.bufPrint(&name_buf, "{s}/{s}", .{ vp.ns.name, vp.name }) catch vp.name;
+        const written = std.mem.print(&name_buf, "{s}/{s}", .{ vp.ns.name, vp.name }) catch vp.name;
         return error_catalog.raise(.feature_not_supported_unsupported_var, form.location, .{
             .sym = written,
         });
@@ -1822,7 +1821,7 @@ pub fn valueToForm(
         // big_decimal is deferred (needs a print-helper export; rare in macros).
         .ratio => blk: {
             const lit = switch (ratio_mod.parts(v)) {
-                .small => |s| try std.fmt.allocPrint(arena, "{d}/{d}", .{ s.n, s.d }),
+                .small => |s| try arena.print("{d}/{d}", .{ s.n, s.d }),
                 .big => |b| try decimal_text.fractionAlloc(arena, b.n.m, b.d.m),
             };
             break :blk .{ .data = .{ .ratio_literal = lit }, .location = call_loc };

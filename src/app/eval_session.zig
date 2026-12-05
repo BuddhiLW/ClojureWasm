@@ -154,7 +154,7 @@ pub fn evalSource(
         };
         const form = form_opt orelse break;
 
-        var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+        var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
         // D-374 via evalTopLevelForm: a top-level `(do …)` is unrolled so an
         // earlier child's effect is visible to a later child's ANALYSIS. It
         // brackets analysis per leaf (D-430) rather than per source form.

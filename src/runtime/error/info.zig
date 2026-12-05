@@ -262,13 +262,13 @@ pub const StackFrame = struct {
     column: u16 = 0,
 };
 
-threadlocal var call_stack: [max_call_depth]StackFrame = [_]StackFrame{.{}} ** max_call_depth;
+threadlocal var call_stack: [max_call_depth]StackFrame = @splat(.{});
 threadlocal var stack_depth: u8 = 0;
 
 /// Frozen copy of `call_stack` taken at raise time (ADR-0119 Stage 2). The
 /// live stack unwinds via `defer popFrame` before the renderer runs, so the
 /// `Info.trace` slice points here, not at the (by-then-empty) live stack.
-threadlocal var trace_snapshot: [max_call_depth]StackFrame = [_]StackFrame{.{}} ** max_call_depth;
+threadlocal var trace_snapshot: [max_call_depth]StackFrame = @splat(.{});
 
 // --- Arg-precise caret side channel (ADR-0118 cycle 2.5) ---
 //
@@ -323,7 +323,7 @@ pub noinline fn setErrorFmt(
     comptime fmt: []const u8,
     args: anytype,
 ) ClojureWasmError {
-    const msg = std.fmt.bufPrint(&msg_buf, fmt, args) catch blk: {
+    const msg = std.mem.print(&msg_buf, fmt, args) catch blk: {
         @memcpy(msg_buf[509..512], "...");
         break :blk msg_buf[0..512];
     };
@@ -454,7 +454,7 @@ pub const BuiltinFn = *const fn (args: []const Value, loc: SourceLocation) Cloju
 /// Render an `Info` into `buf` for human display. Returns a slice of
 /// `buf` containing the rendered output (truncated on overflow).
 pub fn formatError(info: Info, buf: []u8) []const u8 {
-    const result = std.fmt.bufPrint(buf,
+    const result = std.mem.print(buf,
         \\{s} [{s}] at {s}:{d}:{d}
         \\  {s}
     , .{

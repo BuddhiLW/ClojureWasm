@@ -12,8 +12,8 @@
 const std = @import("std");
 const builtin = @import("builtin");
 
-const AtomicOrder = std.builtin.AtomicOrder;
-const AtomicRmwOp = std.builtin.AtomicRmwOp;
+const AtomicOrder = std.lang.AtomicOrder;
+const AtomicRmwOp = std.lang.AtomicRmwOp;
 
 /// This target cannot lower an atomic op on a `T`-wide operand.
 pub inline fn degrades(comptime T: type) bool {

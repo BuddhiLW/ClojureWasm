@@ -192,9 +192,9 @@ const BencodeSink = struct {
         const err_text = if (rendered.len > 0 and rendered[rendered.len - 1] == '\n')
             rendered
         else
-            try std.fmt.allocPrint(c.scratch, "{s}\n", .{rendered});
+            try c.scratch.print("{s}\n", .{rendered});
         try c.respond(&.{.{ .key = "err", .value = .{ .str = err_text } }});
-        const class_str = try std.fmt.allocPrint(c.scratch, "class {s}", .{err_name});
+        const class_str = try c.scratch.print("class {s}", .{err_name});
         try c.respond(&.{
             .{ .key = "ex", .value = .{ .str = class_str } },
             .{ .key = "root-ex", .value = .{ .str = class_str } },
@@ -278,7 +278,7 @@ const CompletionCollector = struct {
     fn add(self: *CompletionCollector, c: introspect.Candidate) bool {
         if (self.items.items.len >= cap) return false;
         const text = if (self.qualifier.len > 0)
-            std.fmt.allocPrint(self.scratch, "{s}/{s}", .{ self.qualifier, c.name }) catch return false
+            self.scratch.print("{s}/{s}", .{ self.qualifier, c.name }) catch return false
         else
             c.name;
         const gop = self.seen.getOrPut(self.scratch, text) catch return false;
@@ -479,7 +479,7 @@ fn emitFrames(ctx: *Ctx, trace: ?[]const @import("../../runtime/error/info.zig")
         const fn_name = fr.fn_name orelse "unknown";
         const file = fr.file orelse "unknown";
         const name = if (fr.ns) |ns|
-            try std.fmt.allocPrint(ctx.scratch, "{s}/{s}", .{ ns, fn_name })
+            try ctx.scratch.print("{s}/{s}", .{ ns, fn_name })
         else
             fn_name;
 

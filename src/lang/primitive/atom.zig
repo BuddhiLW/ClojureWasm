@@ -108,10 +108,10 @@ pub fn atomFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation)
     while (i + 1 < args.len) : (i += 2) {
         const k = args[i];
         const val = args[i + 1];
-        if (@intFromEnum(k) == @intFromEnum(kw_meta)) {
+        if (@backingInt(k) == @backingInt(kw_meta)) {
             try iref.requireMetaMap(val, "atom", loc);
             atom_mod.setMeta(a, val);
-        } else if (@intFromEnum(k) == @intFromEnum(kw_validator)) {
+        } else if (@backingInt(k) == @backingInt(kw_validator)) {
             atom_mod.setValidator(a, val);
             validator = val;
         }

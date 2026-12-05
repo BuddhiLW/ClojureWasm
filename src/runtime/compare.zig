@@ -352,7 +352,7 @@ fn comparableOrder(rt: *Runtime, a: Value, b: Value, loc: SourceLocation) anyerr
 
 /// `(compare a b)` semantics. See module docstring + ADR-0053.
 pub fn valueCompare(rt: *Runtime, a: Value, b: Value, loc: SourceLocation) anyerror!Order {
-    if (@intFromEnum(a) == @intFromEnum(b)) return .eq;
+    if (@backingInt(a) == @backingInt(b)) return .eq;
 
     const ta = a.tag();
     const tb = b.tag();

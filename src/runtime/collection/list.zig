@@ -334,7 +334,7 @@ test "HeapHeader carries the list tag and starts unmarked / unfrozen" {
 
     const lst = try cons(alloc, .true_val, .nil_val);
     const cell = asCons(lst);
-    try testing.expectEqual(@as(u8, @intFromEnum(HeapTag.list)), cell.header.tag);
+    try testing.expectEqual(@as(u8, @backingInt(HeapTag.list)), cell.header.tag);
     // GC mark bit lives in gc_and_lock.gc_mark per ADR-0009 a2 +
     // 5.3.d.9 (Flags.marked removed; mark bit 0 of gc_mark).
     try testing.expectEqual(@as(u30, 0), cell.header.gc_and_lock.gc_mark & 1);
@@ -368,7 +368,7 @@ test "emptyList is an interned count-0 .list, distinct from nil" {
     // Interned: a second call returns the bit-identical Value (single
     // instance, mirroring JVM PersistentList.EMPTY).
     const e2 = try emptyList(&rt);
-    try testing.expectEqual(@intFromEnum(e), @intFromEnum(e2));
+    try testing.expectEqual(@backingInt(e), @backingInt(e2));
 
     // A non-empty list is not isEmpty.
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
@@ -386,7 +386,7 @@ test "structural sharing across cons calls" {
     const a = try cons(alloc, Value.initInteger(1), tail);
     const b = try cons(alloc, Value.initInteger(0), tail);
 
-    try testing.expectEqual(@intFromEnum(rest(a)), @intFromEnum(rest(b)));
+    try testing.expectEqual(@backingInt(rest(a)), @backingInt(rest(b)));
     try testing.expectEqual(@as(u32, 3), countOf(a));
     try testing.expectEqual(@as(u32, 3), countOf(b));
 }

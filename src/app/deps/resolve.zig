@@ -153,7 +153,7 @@ fn join(allocator: std.mem.Allocator, a: []const u8, b: []const u8) ![]const u8 
     // tools.deps parity: an ABSOLUTE :paths / :extra-paths / :local/root entry
     // is used as-is (joining would silently relativise it to `./abs/...`).
     if (std.Io.Dir.path.isAbsolute(b)) return allocator.dupe(u8, b);
-    return std.fmt.allocPrint(allocator, "{s}/{s}", .{ a, b });
+    return allocator.print("{s}/{s}", .{ a, b });
 }
 
 test "resolve: :paths joined to deps dir" {

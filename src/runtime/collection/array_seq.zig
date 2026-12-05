@@ -282,7 +282,7 @@ test "make: never mints an empty view; count is backing minus cursor (O-058)" {
     try testing.expectEqual(@as(i48, 30), (try first(&fix.rt, s2)).asInteger());
     try testing.expectEqual(@as(i48, 40), (try nth(&fix.rt, s2, 1)).asInteger());
     // The view shares the backing rather than copying it.
-    try testing.expectEqual(@intFromEnum(v), @intFromEnum(backingOf(s2)));
+    try testing.expectEqual(@backingInt(v), @backingInt(backingOf(s2)));
     try testing.expectEqual(@as(u32, 2), indexOf(s2));
 }
 
@@ -320,9 +320,9 @@ test "withMeta: fresh view, same backing and cursor, meta not shared (O-058)" {
 
     const m = try vector.fromSlice(&fix.rt, &items); // any heap Value stands in
     const tagged = try withMeta(&fix.rt, s, m);
-    try testing.expectEqual(@intFromEnum(m), @intFromEnum(metaOf(tagged)));
+    try testing.expectEqual(@backingInt(m), @backingInt(metaOf(tagged)));
     // The VALUE is untouched: same backing, same cursor, same elements.
-    try testing.expectEqual(@intFromEnum(v), @intFromEnum(backingOf(tagged)));
+    try testing.expectEqual(@backingInt(v), @backingInt(backingOf(tagged)));
     try testing.expectEqual(@as(u32, 1), indexOf(tagged));
     try testing.expectEqual(@as(u32, 2), countOf(tagged));
     try testing.expectEqual(@as(i48, 2), (try first(&fix.rt, tagged)).asInteger());

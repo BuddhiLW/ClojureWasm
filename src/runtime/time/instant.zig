@@ -255,7 +255,7 @@ pub fn formatInstantMillis(buf: []u8, epoch_ms: i64) []const u8 {
     const hour = @divFloor(rem, 60);
     // Zig's `{d:0>N}` zero-pad emits a `+` sign for SIGNED ints; cast the
     // (always non-negative) civil fields to unsigned so the pad is clean.
-    return std.fmt.bufPrint(buf, "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}.{d:0>3}-00:00", .{
+    return std.mem.print(buf, "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}.{d:0>3}-00:00", .{
         @as(u64, @intCast(c.y)),  @as(u64, @intCast(c.m)), @as(u64, @intCast(c.d)),
         @as(u64, @intCast(hour)), @as(u64, @intCast(min)), @as(u64, @intCast(sec)),
         @as(u64, @intCast(ms)),
@@ -276,7 +276,7 @@ pub fn formatInstantNanos(buf: []u8, epoch_ms: i64, nanos: i32) []const u8 {
     rem = @divFloor(rem, 60);
     const min = @rem(rem, 60);
     const hour = @divFloor(rem, 60);
-    return std.fmt.bufPrint(buf, "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}.{d:0>9}-00:00", .{
+    return std.mem.print(buf, "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}.{d:0>9}-00:00", .{
         @as(u64, @intCast(c.y)),   @as(u64, @intCast(c.m)), @as(u64, @intCast(c.d)),
         @as(u64, @intCast(hour)),  @as(u64, @intCast(min)), @as(u64, @intCast(sec)),
         @as(u64, @intCast(nanos)),
@@ -298,7 +298,7 @@ pub fn formatIsoInstant(buf: []u8, epoch_ms: i64, nanos: i32) []const u8 {
     rem = @divFloor(rem, 60);
     const min = @rem(rem, 60);
     const hour = @divFloor(rem, 60);
-    const head = std.fmt.bufPrint(buf, "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}", .{
+    const head = std.mem.print(buf, "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}", .{
         @as(u64, @intCast(c.y)),  @as(u64, @intCast(c.m)), @as(u64, @intCast(c.d)),
         @as(u64, @intCast(hour)), @as(u64, @intCast(min)), @as(u64, @intCast(sec)),
     }) catch return buf[0..0];
@@ -307,9 +307,9 @@ pub fn formatIsoInstant(buf: []u8, epoch_ms: i64, nanos: i32) []const u8 {
     if (n != 0) {
         // Pick the shortest fraction that loses no precision: ms / us / ns.
         const frac = blk: {
-            if (@rem(n, 1_000_000) == 0) break :blk std.fmt.bufPrint(buf[len..], ".{d:0>3}", .{n / 1_000_000});
-            if (@rem(n, 1000) == 0) break :blk std.fmt.bufPrint(buf[len..], ".{d:0>6}", .{n / 1000});
-            break :blk std.fmt.bufPrint(buf[len..], ".{d:0>9}", .{n});
+            if (@rem(n, 1_000_000) == 0) break :blk std.mem.print(buf[len..], ".{d:0>3}", .{n / 1_000_000});
+            if (@rem(n, 1000) == 0) break :blk std.mem.print(buf[len..], ".{d:0>6}", .{n / 1000});
+            break :blk std.mem.print(buf[len..], ".{d:0>9}", .{n});
         } catch return buf[0..0];
         len += frac.len;
     }
@@ -351,7 +351,7 @@ pub fn formatLocalDate(buf: []u8, epoch_day: i64) []const u8 {
     }
     // Zig's `{d:0>N}` zero-pad emits a `+` for SIGNED ints; cast the
     // (now non-negative) civil fields to unsigned for a clean pad.
-    const body = std.fmt.bufPrint(buf[len..], "{d:0>4}-{d:0>2}-{d:0>2}", .{
+    const body = std.mem.print(buf[len..], "{d:0>4}-{d:0>2}-{d:0>2}", .{
         @as(u64, @intCast(y)), @as(u64, @intCast(c.m)), @as(u64, @intCast(c.d)),
     }) catch return buf[0..0];
     return buf[0 .. len + body.len];
@@ -367,21 +367,21 @@ pub fn formatLocalTime(buf: []u8, nano_of_day: i64) []const u8 {
     const minute = @rem(@divTrunc(nano_of_day, NANO_PER_MINUTE), 60);
     const sec = @rem(@divTrunc(nano_of_day, NANO_PER_SECOND), 60);
     const nano: i64 = @rem(nano_of_day, NANO_PER_SECOND);
-    const head = std.fmt.bufPrint(buf, "{d:0>2}:{d:0>2}", .{
+    const head = std.mem.print(buf, "{d:0>2}:{d:0>2}", .{
         @as(u64, @intCast(hour)), @as(u64, @intCast(minute)),
     }) catch return buf[0..0];
     var len = head.len;
     if (sec != 0 or nano != 0) {
-        const ss = std.fmt.bufPrint(buf[len..], ":{d:0>2}", .{@as(u64, @intCast(sec))}) catch return buf[0..0];
+        const ss = std.mem.print(buf[len..], ":{d:0>2}", .{@as(u64, @intCast(sec))}) catch return buf[0..0];
         len += ss.len;
     }
     if (nano != 0) {
         const n: u32 = @intCast(nano);
         // Pick the shortest fraction that loses no precision: ms / us / ns.
         const frac = blk: {
-            if (@rem(n, 1_000_000) == 0) break :blk std.fmt.bufPrint(buf[len..], ".{d:0>3}", .{n / 1_000_000});
-            if (@rem(n, 1000) == 0) break :blk std.fmt.bufPrint(buf[len..], ".{d:0>6}", .{n / 1000});
-            break :blk std.fmt.bufPrint(buf[len..], ".{d:0>9}", .{n});
+            if (@rem(n, 1_000_000) == 0) break :blk std.mem.print(buf[len..], ".{d:0>3}", .{n / 1_000_000});
+            if (@rem(n, 1000) == 0) break :blk std.mem.print(buf[len..], ".{d:0>6}", .{n / 1000});
+            break :blk std.mem.print(buf[len..], ".{d:0>9}", .{n});
         } catch return buf[0..0];
         len += frac.len;
     }

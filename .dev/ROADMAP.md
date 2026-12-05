@@ -68,7 +68,7 @@ per CLAUDE.md `§ When the active work unit completes`.
 ### 1.1 Mission
 
 **A Clojure runtime that does not depend on the JVM, with first-class edge
-and Wasm support, implemented in Zig 0.16.0.**
+and Wasm support, implemented in Zig 0.17.1.**
 
 - **No JVM**: single static binary within the ADR-0172 per-component size
   budget (measured 8.14 MB at 2026-09-14, enforced ceiling

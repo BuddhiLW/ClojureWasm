@@ -113,7 +113,7 @@ fn RadixString(comptime verb: []const u8, comptime name: []const u8) type {
             const u: u32 = @truncate(@as(u64, @bitCast(wide)));
             // u32 needs ≤ 32 binary digits — the 40-byte buffer can't overflow.
             var buf: [40]u8 = undefined;
-            const out = std.fmt.bufPrint(&buf, "{" ++ verb ++ "}", .{u}) catch unreachable;
+            const out = std.mem.print(&buf, "{" ++ verb ++ "}", .{u}) catch unreachable;
             return string_mod.alloc(rt, out);
         }
     };

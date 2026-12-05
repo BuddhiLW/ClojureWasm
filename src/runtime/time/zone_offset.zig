@@ -60,7 +60,7 @@ pub const Diag = struct {
     }
 
     fn set(self: *Diag, comptime fmt: []const u8, args: anytype) error{Invalid} {
-        self.len = if (std.fmt.bufPrint(&self.buf, fmt, args)) |s| s.len else |_| self.buf.len;
+        self.len = if (std.mem.print(&self.buf, fmt, args)) |s| s.len else |_| self.buf.len;
         return error.Invalid;
     }
 };
@@ -172,14 +172,14 @@ pub fn parseZoneId(id: []const u8, diag: *Diag) error{Invalid}!Zone {
 
 /// The offset id: `Z`, or `±hh:mm` with `:ss` only when non-zero.
 pub fn formatOffsetId(buf: []u8, seconds: i32) []const u8 {
-    if (seconds == 0) return std.fmt.bufPrint(buf, "Z", .{}) catch unreachable;
+    if (seconds == 0) return std.mem.print(buf, "Z", .{}) catch unreachable;
     const abs: u32 = @abs(seconds);
     const sign: u8 = if (seconds < 0) '-' else '+';
     const h = abs / 3600;
     const m = (abs / 60) % 60;
     const s = abs % 60;
-    if (s != 0) return std.fmt.bufPrint(buf, "{c}{d:0>2}:{d:0>2}:{d:0>2}", .{ sign, h, m, s }) catch unreachable;
-    return std.fmt.bufPrint(buf, "{c}{d:0>2}:{d:0>2}", .{ sign, h, m }) catch unreachable;
+    if (s != 0) return std.mem.print(buf, "{c}{d:0>2}:{d:0>2}:{d:0>2}", .{ sign, h, m, s }) catch unreachable;
+    return std.mem.print(buf, "{c}{d:0>2}:{d:0>2}", .{ sign, h, m }) catch unreachable;
 }
 
 /// The zone id: the offset id for a ZoneOffset; the prefix, then the offset id
@@ -268,7 +268,7 @@ pub fn make(rt: *Runtime, zone: Zone) !Value {
         try td_mod.ensureRegistered(rt, REGION_FQCN, &configureRegion)
     else
         try td_mod.ensureRegistered(rt, OFFSET_FQCN, &ensureOffsetMethods);
-    return td_mod.allocInstance(rt, td, &.{ Value.initInteger(zone.seconds), Value.initInteger(@intFromEnum(zone.prefix)) });
+    return td_mod.allocInstance(rt, td, &.{ Value.initInteger(zone.seconds), Value.initInteger(@backingInt(zone.prefix)) });
 }
 
 /// True for a ZoneOffset or a ZoneRegion value.
@@ -286,7 +286,7 @@ pub fn isZoneOffset(v: Value) bool {
 /// The zone a value carries. Caller must have checked `isZone`.
 pub fn zoneOf(v: Value) Zone {
     const f = v.decodePtr(*const TypedInstance).fields();
-    return .{ .seconds = @intCast(f[0].asInteger()), .prefix = @enumFromInt(@as(u8, @intCast(f[1].asInteger()))) };
+    return .{ .seconds = @intCast(f[0].asInteger()), .prefix = @fromBackingInt(@as(u8, @intCast(f[1].asInteger()))) };
 }
 
 /// Raise the DateTimeException a failed `parseZoneId` / `parseOffsetId`

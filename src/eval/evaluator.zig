@@ -98,7 +98,7 @@ pub fn compare(
 
     const equal = if (tw_value) |tw| blk: {
         const vm_v = vm_value catch break :blk false;
-        break :blk @intFromEnum(tw) == @intFromEnum(vm_v);
+        break :blk @backingInt(tw) == @backingInt(vm_v);
     } else |tw_err| blk: {
         _ = vm_value catch |vm_err| break :blk tw_err == vm_err;
         break :blk false;
@@ -180,7 +180,7 @@ fn evalTopLevelInBackend(
     root_set.beginAnalysis(&af, rt.gc.infra);
     defer root_set.endAnalysisPersist(&af, &rt.gc);
     const node = try analyzer.analyze(arena, rt, env, null, form, table);
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     return switch (backend) {
         .tree_walk => blk: {
             // GC-ROOT: A6 — top-level locals window (the driver.evalForm twin).

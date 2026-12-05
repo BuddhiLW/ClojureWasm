@@ -165,7 +165,7 @@ pub fn isPreferred(prefer_table: Value, x: Value, y: Value) !bool {
 /// `getMethod` derefs the full hierarchy IRef and extracts the
 /// `:ancestors` sub-map before calling here.
 pub fn isaCheck(hierarchy_ancestors: Value, child: Value, parent: Value) !bool {
-    if (@intFromEnum(child) == @intFromEnum(parent)) return true;
+    if (@backingInt(child) == @backingInt(parent)) return true;
 
     // D-464: a VECTOR dispatch value matches a VECTOR method key ELEMENT-WISE
     // (clj `isa?` recurses `(every? isa? cs ps)` for equal-length vectors) — this
@@ -249,7 +249,7 @@ pub fn getMethod(
     loc: SourceLocation,
 ) anyerror!Value {
     const current_hierarchy = derefHierarchy(rt, mf.hierarchy_ref);
-    if (@intFromEnum(current_hierarchy) != @intFromEnum(mf.cached_hierarchy_snapshot)) {
+    if (@backingInt(current_hierarchy) != @backingInt(mf.cached_hierarchy_snapshot)) {
         mf.method_cache = map_mod.empty();
         mf.cached_hierarchy_snapshot = current_hierarchy;
     }
@@ -288,7 +288,7 @@ pub fn getMethod(
         best_method: ?Value = null,
         ambiguous: bool = false,
         fn visit(c: *@This(), key: Value, method: Value) anyerror!void {
-            if (@intFromEnum(key) == @intFromEnum(c.dispatch_val)) return;
+            if (@backingInt(key) == @backingInt(c.dispatch_val)) return;
             if (!(try isaCheck(c.ancestors, c.dispatch_val, key))) return;
 
             if (c.best_key) |bk| {
@@ -418,7 +418,7 @@ test "MultiFn header carries the multi_fn tag" {
     const name_sym = try symbol.intern(&fix.rt, "test", "f");
     const default_kw = try keyword.intern(&fix.rt, null, "default");
     const mf = try makeTestMultiFn(&fix.rt, name_sym, map_mod.empty(), default_kw);
-    try testing.expectEqual(@as(u8, @intFromEnum(HeapTag.multi_fn)), mf.header.tag);
+    try testing.expectEqual(@as(u8, @backingInt(HeapTag.multi_fn)), mf.header.tag);
 }
 
 test "getMethod raises multimethod_no_method when method_table is empty and no default" {
@@ -454,7 +454,7 @@ test "getMethod returns method on exact dispatch_val match" {
     const mf = try makeTestMultiFn(&fix.rt, name_sym, mt, default_kw);
 
     const got = try getMethod(&fix.rt, mf, kw_a, .{});
-    try testing.expectEqual(@intFromEnum(sentinel_method), @intFromEnum(got));
+    try testing.expectEqual(@backingInt(sentinel_method), @backingInt(got));
 }
 
 test "getMethod falls through to default when exact match misses" {
@@ -471,7 +471,7 @@ test "getMethod falls through to default when exact match misses" {
 
     const missing = try keyword.intern(&fix.rt, null, "missing");
     const got = try getMethod(&fix.rt, mf, missing, .{});
-    try testing.expectEqual(@intFromEnum(default_method), @intFromEnum(got));
+    try testing.expectEqual(@backingInt(default_method), @backingInt(got));
 }
 
 // --- cycle 2: isaCheck + hierarchy walk ---
@@ -555,7 +555,7 @@ test "getMethod: hierarchy walk returns ancestor's method on isa? match" {
 
     const mf = try rt_gc_makeTestMultiFnWithHierarchy(&fix.rt, name_sym, mt, default_kw, try wrapAncestors(&fix.rt, hierarchy_anc));
     const got = try getMethod(&fix.rt, mf, dog, .{});
-    try testing.expectEqual(@intFromEnum(animal_method), @intFromEnum(got));
+    try testing.expectEqual(@backingInt(animal_method), @backingInt(got));
 }
 
 test "getMethod: hierarchy walk raises multimethod_ambiguous_dispatch on multiple matches" {
@@ -609,7 +609,7 @@ test "getMethod: hierarchy walk falls through to default when no isa? match" {
 
     const mf = try rt_gc_makeTestMultiFnWithHierarchy(&fix.rt, name_sym, mt, default_kw, Value.nil_val);
     const got = try getMethod(&fix.rt, mf, dog, .{});
-    try testing.expectEqual(@intFromEnum(default_method), @intFromEnum(got));
+    try testing.expectEqual(@backingInt(default_method), @backingInt(got));
 }
 
 /// Wrap an `:ancestors` sub-map into a full hierarchy map
@@ -731,7 +731,7 @@ test "getMethod: prefer-method resolves isa? ambiguity" {
     };
 
     const got = try getMethod(&fix.rt, mf, dog, .{});
-    try testing.expectEqual(@intFromEnum(mammal_method), @intFromEnum(got));
+    try testing.expectEqual(@backingInt(mammal_method), @backingInt(got));
 }
 
 // --- cycle 4a: method_cache fill + lookup ---
@@ -751,7 +751,7 @@ test "getMethod: first call fills method_cache" {
     _ = try getMethod(&fix.rt, mf, kw_a, .{});
 
     const cached = try map_mod.get(mf.method_cache, kw_a);
-    try testing.expectEqual(@intFromEnum(m_a), @intFromEnum(cached));
+    try testing.expectEqual(@backingInt(m_a), @backingInt(cached));
 }
 
 test "getMethod: second call hits method_cache even after method_table is cleared" {
@@ -767,14 +767,14 @@ test "getMethod: second call hits method_cache even after method_table is cleare
     const mf = try makeTestMultiFn(&fix.rt, name_sym, mt, default_kw);
 
     const first = try getMethod(&fix.rt, mf, kw_a, .{});
-    try testing.expectEqual(@intFromEnum(m_a), @intFromEnum(first));
+    try testing.expectEqual(@backingInt(m_a), @backingInt(first));
 
     // Pull the rug — without the cache, this would raise
     // multimethod_no_method on the next call.
     mf.method_table = map_mod.empty();
 
     const second = try getMethod(&fix.rt, mf, kw_a, .{});
-    try testing.expectEqual(@intFromEnum(m_a), @intFromEnum(second));
+    try testing.expectEqual(@backingInt(m_a), @backingInt(second));
 }
 
 // --- cycle 5a: callMultiFn end-to-end ---
@@ -844,7 +844,7 @@ test "callMultiFn: routes dispatch_fn → getMethod → method via vtable.callFn
     // "method" Value, since our mock returns non-builtin callees
     // as-is — stands in for "method was invoked and produced m_a").
     const result = try callMultiFn(&fix.rt, &env, multi, &[_]Value{kw_a}, .{});
-    try testing.expectEqual(@intFromEnum(m_a), @intFromEnum(result));
+    try testing.expectEqual(@backingInt(m_a), @backingInt(result));
 }
 
 test "getMethod: hierarchy change invalidates method_cache" {
@@ -876,14 +876,14 @@ test "getMethod: hierarchy change invalidates method_cache" {
 
     // First call resolves :dog via anc1 → :animal → m_animal, caches it.
     const first = try getMethod(&fix.rt, mf, dog, .{});
-    try testing.expectEqual(@intFromEnum(m_animal), @intFromEnum(first));
+    try testing.expectEqual(@backingInt(m_animal), @backingInt(first));
 
     // Swap the hierarchy. JVM's cachedHierarchy != hierarchy.deref()
     // identity-compare must fire; cw v1's snapshot check is the same
     // shape at the multimethod level.
     mf.hierarchy_ref = try wrapAncestors(&fix.rt, anc2);
     const second = try getMethod(&fix.rt, mf, dog, .{});
-    try testing.expectEqual(@intFromEnum(m_mammal), @intFromEnum(second));
+    try testing.expectEqual(@backingInt(m_mammal), @backingInt(second));
 }
 
 test "getMethod: default-fallback result also fills method_cache" {
@@ -901,7 +901,7 @@ test "getMethod: default-fallback result also fills method_cache" {
     _ = try getMethod(&fix.rt, mf, missing, .{});
 
     const cached = try map_mod.get(mf.method_cache, missing);
-    try testing.expectEqual(@intFromEnum(default_method), @intFromEnum(cached));
+    try testing.expectEqual(@backingInt(default_method), @backingInt(cached));
 }
 
 test "getMethod: ambiguity persists when prefer-method goes the wrong way" {

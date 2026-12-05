@@ -523,7 +523,7 @@ test "native tag sets respect the superinterface graph" {
         for (e.supers) |sup| {
             const sup_tags = tagsFor(sup) orelse return error.UnrecognisedGraphNode;
             for (sub_tags) |t| {
-                if (std.mem.indexOfScalar(Tag, sup_tags, t) == null) {
+                if (std.mem.findScalar(Tag, sup_tags, t) == null) {
                     std.debug.print("{s} extends {s} but .{s} is only in the first\n", .{ e.name, sup, @tagName(t) });
                     return error.GraphViolation;
                 }

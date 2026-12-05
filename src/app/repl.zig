@@ -192,7 +192,7 @@ fn runInteractive(
             return;
         }
 
-        const label = try std.fmt.allocPrint(arena, "<repl:{d}>", .{line_no + 1});
+        const label = try arena.print("<repl:{d}>", .{line_no + 1});
         // `line` is a slice into the editor's internal buffer; dupe into the
         // arena so the per-form ctx outlives the next readInput.
         const line_owned = try arena.dupe(u8, line);
@@ -257,7 +257,7 @@ fn runPiped(
             return;
         }
 
-        const label = try std.fmt.allocPrint(arena, "<repl:{d}>", .{line_no + 1});
+        const label = try arena.print("<repl:{d}>", .{line_no + 1});
         const line_owned = try arena.dupe(u8, line);
 
         var sink = TermSink{ .stdout = stdout, .stderr = stderr };
@@ -283,6 +283,6 @@ fn referReplUtilities(rt: *Runtime, env: *Env, macro_table: *const macro_dispatc
     root_set.beginAnalysis(&af, rt.gc.infra);
     defer root_set.endAnalysisPersist(&af, &rt.gc);
     const node = analyzeForm(arena, rt, env, null, form, macro_table) catch return;
-    var locals: [driver.MAX_LOCALS]Value = [_]Value{.nil_val} ** driver.MAX_LOCALS;
+    var locals: [driver.MAX_LOCALS]Value = @splat(.nil_val);
     _ = driver.evalForm(rt, env, &locals, arena, node) catch return;
 }

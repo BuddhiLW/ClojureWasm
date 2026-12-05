@@ -40,7 +40,7 @@ pub fn resolve(rt: *Runtime, imports_ns: ?*const Namespace, head: []const u8) ?*
         // genuine conflict either way.
         if (imports_ns) |ns| {
             var qbuf: [512]u8 = undefined;
-            if (std.fmt.bufPrint(&qbuf, "{s}.{s}", .{ ns.name, head })) |qualified| {
+            if (std.mem.print(&qbuf, "{s}.{s}", .{ ns.name, head })) |qualified| {
                 if (rt.types.get(qualified)) |td| return td;
             } else |_| {
                 // Namespace + name longer than the buffer: no registered key
@@ -58,11 +58,11 @@ pub fn resolve(rt: *Runtime, imports_ns: ?*const Namespace, head: []const u8) ?*
         // Last-wins, exactly as every lookup behaved before the key change.
         if (rt.types_by_simple.get(head)) |td| return td;
         var buf: [256]u8 = undefined;
-        const auto = std.fmt.bufPrint(&buf, "java.lang.{s}", .{head}) catch return null;
+        const auto = std.mem.print(&buf, "java.lang.{s}", .{head}) catch return null;
         if (rt.types.get(auto)) |td| return td;
         if (std.mem.eql(u8, head, "BigDecimal") or std.mem.eql(u8, head, "BigInteger")) {
             var buf2: [256]u8 = undefined;
-            const m = std.fmt.bufPrint(&buf2, "java.math.{s}", .{head}) catch return null;
+            const m = std.mem.print(&buf2, "java.math.{s}", .{head}) catch return null;
             if (rt.types.get(m)) |td| return td;
         }
     }

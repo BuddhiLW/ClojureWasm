@@ -491,7 +491,7 @@ pub fn eval(
 inline fn stepOnce(
     /// `true` for the copy inlined into `eval`'s loop: the cold opcodes
     /// (prongs that call `toCold`) leave it for the out-of-line `stepCold` copy, so their
-    /// scratch (fmt buffers, the make-fn stackFallback, literal builders) is
+    /// scratch (fmt buffers, the make-fn BufferFirstAllocator, literal builders) is
     /// not part of the frame every `eval` re-entry pays (ADR-0195 budget).
     comptime hot: bool,
     rt: *Runtime,
@@ -637,7 +637,7 @@ inline fn stepOnce(
             // set! requires a live thread binding (JVM Var.set parity) — it
             // raises rather than fall back to mutating the Var's root.
             if (!env_mod.setBinding(var_ptr, val)) {
-                const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ var_ptr.ns.name, var_ptr.name });
+                const full = try rt.gpa.print("{s}/{s}", .{ var_ptr.ns.name, var_ptr.name });
                 defer rt.gpa.free(full);
                 return error_catalog.raise(.var_set_not_bound, instr_loc, .{ .@"var" = full });
             }
@@ -784,7 +784,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(aop)] orelse
+                const pv = rt.arith_vars[@backingInt(aop)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -818,7 +818,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch op_get");
-                const pv = rt.coll_vars[@intFromEnum(intrinsic.CollOp.get)] orelse
+                const pv = rt.coll_vars[@backingInt(intrinsic.CollOp.get)] orelse
                     return raiseInternal("vm: op_get emitted without a cached Var");
                 const gv: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ coll, k };
@@ -848,7 +848,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch op_nth");
-                const pv = rt.coll_vars[@intFromEnum(intrinsic.CollOp.nth)] orelse
+                const pv = rt.coll_vars[@backingInt(intrinsic.CollOp.nth)] orelse
                     return raiseInternal("vm: op_nth emitted without a cached Var");
                 const nv: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const three = [3]Value{ coll, i_val, default };
@@ -878,7 +878,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch op_nth2");
-                const pv = rt.coll_vars[@intFromEnum(intrinsic.CollOp.nth)] orelse
+                const pv = rt.coll_vars[@backingInt(intrinsic.CollOp.nth)] orelse
                     return raiseInternal("vm: op_nth2 emitted without a cached Var");
                 const nv: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ coll, i_val };
@@ -904,7 +904,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch unary intrinsic");
-                const pv = rt.unary_vars[@intFromEnum(uop)] orelse
+                const pv = rt.unary_vars[@backingInt(uop)] orelse
                     return raiseInternal("vm: unary intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const one = [1]Value{a};
@@ -938,7 +938,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(aop)] orelse
+                const pv = rt.arith_vars[@backingInt(aop)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -969,7 +969,7 @@ inline fn stepOnce(
             const result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(aop)] orelse
+                const pv = rt.arith_vars[@backingInt(aop)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -1014,7 +1014,7 @@ inline fn stepOnce(
             const cmp_result = fast orelse blk: {
                 const vt = rt.vtable orelse
                     return error_catalog.raiseInternal(.{}, "Runtime vtable not installed; cannot dispatch arith intrinsic");
-                const pv = rt.arith_vars[@intFromEnum(info.cmp)] orelse
+                const pv = rt.arith_vars[@backingInt(info.cmp)] orelse
                     return raiseInternal("vm: arith intrinsic emitted without a cached Var");
                 const op_var: *const env_mod.Var = @ptrCast(@alignCast(pv));
                 const two = [2]Value{ a, b };
@@ -1104,8 +1104,9 @@ inline fn stepOnce(
                 // caller's locals + stamp per-method chunks.
                 if (templateMethodsHaveAnyMissingChunk(template))
                     return raiseInternal("vm: op_make_fn template missing bytecode");
-                var node_methods = std.heap.stackFallback(8 * @sizeOf(node_mod.FnMethod), rt.gpa);
-                const allocator = node_methods.get();
+                var node_methods_buf: [8 * @sizeOf(node_mod.FnMethod)]u8 align(@alignOf(node_mod.FnMethod)) = undefined;
+                var node_methods: std.heap.BufferFirstAllocator = .init(&node_methods_buf, rt.gpa);
+                const allocator = node_methods.allocator();
                 const ms = allocator.alloc(node_mod.FnMethod, template.methods.len) catch
                     return raiseInternal("vm: op_make_fn alloc failed");
                 defer allocator.free(ms);
@@ -1221,7 +1222,7 @@ inline fn stepOnce(
                     frame.bindings.deinit(rt.gpa);
                     rt.gpa.destroy(frame);
                     var name_buf: [512]u8 = undefined;
-                    const qualified = std.fmt.bufPrint(&name_buf, "{s}/{s}", .{ var_ptr.ns.name, var_ptr.name }) catch var_ptr.name;
+                    const qualified = std.mem.print(&name_buf, "{s}/{s}", .{ var_ptr.ns.name, var_ptr.name }) catch var_ptr.name;
                     // Carry the instruction's compiled loc so the caret
                     // renderer fires (tree_walk parity).
                     return error_catalog.raise(.binding_target_not_dynamic, instr_loc, .{ .@"var" = qualified });
@@ -1382,7 +1383,7 @@ inline fn stepOnce(
                 switch (outcome) {
                     .installed => {},
                     .private_blocked => {
-                        const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ spec.ns_name, refer_name });
+                        const full = try rt.gpa.print("{s}/{s}", .{ spec.ns_name, refer_name });
                         defer rt.gpa.free(full);
                         return error_catalog.raise(.private_access_error, instr_loc, .{
                             .sym = full,
@@ -1390,7 +1391,7 @@ inline fn stepOnce(
                         });
                     },
                     .not_found => {
-                        const full = try std.fmt.allocPrint(rt.gpa, "{s}/{s}", .{ spec.ns_name, refer_name });
+                        const full = try rt.gpa.print("{s}/{s}", .{ spec.ns_name, refer_name });
                         defer rt.gpa.free(full);
                         return error_catalog.raise(.symbol_unresolved, instr_loc, .{ .sym = full });
                     },
@@ -1634,7 +1635,7 @@ fn matchExceptionTypeKeyword(rt: *Runtime, kw_val: Value, thrown: Value) bool {
     const data_v = ex_info_mod.data(thrown);
     const type_kw = keyword_mod.intern(rt, null, "type") catch return false;
     const got = map_mod.get(data_v, type_kw) catch return false;
-    return @intFromEnum(got) == @intFromEnum(kw_val);
+    return @backingInt(got) == @backingInt(kw_val);
 }
 
 /// Publish this eval's live handler top so a nested eval borrows its window
@@ -1751,7 +1752,7 @@ const Fixture = struct {
     }
 
     fn run(self: *Fixture, chunk: *const BytecodeChunk) anyerror!Value {
-        var locals: [256]Value = [_]Value{.nil_val} ** 256;
+        var locals: [256]Value = @splat(.nil_val);
         return eval(&self.rt, &self.env, &locals, chunk);
     }
 };
@@ -2023,7 +2024,7 @@ test "op_make_fn snapshots locals when template.slot_base > 0" {
     const constants = [_]Value{template_val};
     const chunk: BytecodeChunk = .{ .instructions = &instrs, .constants = &constants };
 
-    var locals: [256]Value = [_]Value{.nil_val} ** 256;
+    var locals: [256]Value = @splat(.nil_val);
     locals[0] = Value.true_val;
     const result = try eval(&f.rt, &f.env, &locals, &chunk);
 
@@ -2234,7 +2235,7 @@ test "vm.eval back-edge poll parks a worker mid-eval during a stop-the-world (D-
             };
             root_set.registerThread(&ctx) catch return;
             defer root_set.unregisterThread(&ctx);
-            var locals: [256]Value = [_]Value{.nil_val} ** 256;
+            var locals: [256]Value = @splat(.nil_val);
             ready.store(true, .release);
             // Continuously in `eval`, so the back-edge poll is always being checked
             // — arming `gc_requested` deterministically catches the worker mid-eval.

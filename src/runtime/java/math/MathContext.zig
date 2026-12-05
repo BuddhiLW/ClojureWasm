@@ -81,7 +81,7 @@ fn toStringFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation)
     try error_catalog.checkArity("toString", args, 1, loc);
     const hi = host_instance.asHostInstance(args[0]);
     var buf: [96]u8 = undefined;
-    const s = std.fmt.bufPrint(&buf, "precision={d} roundingMode={s}", .{ hi.state[0], host_enum.name(.rounding_mode, @intCast(hi.state[1])) }) catch unreachable;
+    const s = std.mem.print(&buf, "precision={d} roundingMode={s}", .{ hi.state[0], host_enum.name(.rounding_mode, @intCast(hi.state[1])) }) catch unreachable;
     return string_collection.alloc(rt, s);
 }
 

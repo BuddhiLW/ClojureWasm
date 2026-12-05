@@ -40,7 +40,7 @@ pub const Keyword = struct {
 
     /// Format as `:ns/name` or `:name`. Returns a slice of `buf`.
     pub fn formatQualified(self: *const Keyword, buf: []u8) []const u8 {
-        return std.fmt.bufPrint(buf, ":{s}{s}{s}", .{
+        return std.mem.print(buf, ":{s}{s}{s}", .{
             if (self.ns) |n| n else "",
             if (self.ns != null) "/" else "",
             self.name,
@@ -219,7 +219,7 @@ test "internUnlocked returns the same pointer for repeats" {
 
     const a = try interner.internUnlocked(null, "bar");
     const b = try interner.internUnlocked(null, "bar");
-    try testing.expectEqual(@intFromEnum(a), @intFromEnum(b));
+    try testing.expectEqual(@backingInt(a), @backingInt(b));
 }
 
 test "qualified keywords are distinct from bare via internUnlocked" {
@@ -228,7 +228,7 @@ test "qualified keywords are distinct from bare via internUnlocked" {
 
     const bare = try interner.internUnlocked(null, "foo");
     const qualified = try interner.internUnlocked("ns", "foo");
-    try testing.expect(@intFromEnum(bare) != @intFromEnum(qualified));
+    try testing.expect(@backingInt(bare) != @backingInt(qualified));
 
     const k = asKeyword(qualified);
     try testing.expectEqualStrings("ns", k.ns.?);
@@ -272,7 +272,7 @@ test "HeapHeader carries the keyword tag" {
     defer interner.deinit();
 
     const kw = try interner.internUnlocked(null, "x");
-    try testing.expectEqual(@as(u8, @intFromEnum(HeapTag.keyword)), asKeyword(kw).header.tag);
+    try testing.expectEqual(@as(u8, @backingInt(HeapTag.keyword)), asKeyword(kw).header.tag);
 }
 
 // --- rt-aware tests (Phase 2.2 surface) ---
@@ -294,7 +294,7 @@ test "intern(rt, ...) is idempotent across calls" {
 
     const a = try intern(&fix.rt, null, "bar");
     const b = try intern(&fix.rt, null, "bar");
-    try testing.expectEqual(@intFromEnum(a), @intFromEnum(b));
+    try testing.expectEqual(@backingInt(a), @backingInt(b));
 }
 
 test "find(rt, ...) returns interned and null for missing" {
@@ -321,5 +321,5 @@ test "two Runtimes maintain independent keyword tables" {
     const k1 = try intern(&fix1.rt, null, "shared");
     const k2 = try intern(&fix2.rt, null, "shared");
     // Same name, different process-wide tables → distinct pointers.
-    try testing.expect(@intFromEnum(k1) != @intFromEnum(k2));
+    try testing.expect(@backingInt(k1) != @backingInt(k2));
 }

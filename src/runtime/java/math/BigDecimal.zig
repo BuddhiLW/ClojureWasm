@@ -28,7 +28,6 @@ const big_int = @import("../../numeric/big_int.zig");
 const print_mod = @import("../../print.zig");
 const host_instance = @import("../../host_instance.zig");
 const host_enum = @import("../../host_enum.zig");
-const nb = @import("../../value/nan_box.zig");
 const string_collection = @import("../../collection/string.zig");
 const java_array = @import("../../collection/java_array.zig");
 const number_methods = @import("../../number_methods.zig");

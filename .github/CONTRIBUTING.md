@@ -26,7 +26,7 @@ Discussion.
 ## Working on the code
 
 ```sh
-direnv allow                              # one-time: load Zig 0.16.0 via Nix (or: nix develop)
+direnv allow                              # one-time: load Zig 0.17.1 via Nix (or: nix develop)
 zig build -Dwasm -Doptimize=ReleaseSafe   # build the Wasm-enabled `cljw` binary
 bash test/run_all.sh --serial-e2e         # the full gate; must be green before a change lands
 ```
@@ -59,7 +59,7 @@ gate on macOS and Linux; a green CI is what merges.
 
 ### Tools the gate needs, and tools it does not
 
-The gate needs Zig 0.16.0, `bb` (Babashka), `python3`, `yq` and `rg`. The Nix
+The gate needs Zig 0.17.1, `bb` (Babashka), `python3`, `yq` and `rg`. The Nix
 dev shell (`flake.nix`) provides all of them; CI installs the same set.
 
 Some files in the repo describe the maintainer's own tooling. You can skip it:

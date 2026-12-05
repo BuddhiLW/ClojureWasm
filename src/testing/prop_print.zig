@@ -232,7 +232,7 @@ const ByteString = struct {
 
     pub fn describe(self: ByteString, alloc: std.mem.Allocator, v: []u8) ![]u8 {
         _ = self;
-        return std.fmt.allocPrint(alloc, "{d} bytes: {any}", .{ v.len, v });
+        return alloc.print("{d} bytes: {any}", .{ v.len, v });
     }
 };
 

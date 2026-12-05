@@ -310,7 +310,7 @@ pub fn literalEql(a: Form, b: Form) bool {
 pub fn literalHash(f: Form) ?u64 {
     const seed: u64 = switch (f.data) {
         .list, .vector => 0x5e9, // one family, as in literalEql
-        else => @intFromEnum(std.meta.activeTag(f.data)),
+        else => @backingInt(std.meta.activeTag(f.data)),
     };
     return switch (f.data) {
         .nil => seed,

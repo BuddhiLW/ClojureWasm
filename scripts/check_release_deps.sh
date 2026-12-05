@@ -16,10 +16,11 @@ trap cleanup EXIT
 
 mkdir -p "$scratch/system" "$scratch/local-cache" "$scratch/global-cache"
 
-zig build \
+# Zig 0.17 dropped `zig build --global-cache-dir`; the global cache is set
+# through ZIG_GLOBAL_CACHE_DIR instead.
+ZIG_GLOBAL_CACHE_DIR="$scratch/global-cache" zig build \
     --system "$scratch/system" \
     --cache-dir "$scratch/local-cache" \
-    --global-cache-dir "$scratch/global-cache" \
     --help >/dev/null
 
 echo "    release_deps: cold default build configured with package fetching disabled"

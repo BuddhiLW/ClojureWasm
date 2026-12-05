@@ -9,7 +9,7 @@
 # Triggers: pull_request (any target) + push to `main` + manual dispatch.
 # A push to `staging` runs nothing here on purpose: the staging→main PR is its
 # gate (see .github/CONTRIBUTING.md "When CI runs").
-# The gate provisions pinned Zig 0.16.0 and Babashka; python3 is preinstalled
+# The gate provisions pinned Zig 0.17.1 and Babashka; python3 is preinstalled
 # on GitHub runners. `zig build -Dwasm` fetches the embedded zwasm engine +
 # the zlinter dev-dep from git over the network.
 #
@@ -65,10 +65,10 @@ jobs:
         include:
           - name: aarch64-macos
             runs-on: macos-15
-            zig-dir: zig-aarch64-macos-0.16.0
+            zig-dir: zig-aarch64-macos-0.17.1
           - name: x86_64-linux
             runs-on: ubuntu-22.04
-            zig-dir: zig-x86_64-linux-0.16.0
+            zig-dir: zig-x86_64-linux-0.17.1
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,14 +81,14 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Cache Zig 0.16.0
+      - name: Cache Zig 0.17.1
         id: cache-zig
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.local/zig-0.16.0
-          key: zig-0.16.0-${{ matrix.name }}
+          path: ~/.local/zig-0.17.1
+          key: zig-0.17.1-${{ matrix.name }}
 
-      - name: Install Zig 0.16.0
+      - name: Install Zig 0.17.1
         if: steps.cache-zig.outputs.cache-hit != 'true'
         shell: bash
         run: |
@@ -99,14 +99,14 @@ jobs:
           # Clear both paths first so a re-run is idempotent: tar refuses to
           # overwrite existing entries ("Cannot open: File exists"), and `mv` into
           # an EXISTING directory nests instead of replacing, which would put the
-          # toolchain at zig-0.16.0/<zig-dir>/ and leave `zig` off PATH.
-          rm -rf "$HOME/.local/${{ matrix.zig-dir }}" "$HOME/.local/zig-0.16.0"
+          # toolchain at zig-0.17.1/<zig-dir>/ and leave `zig` off PATH.
+          rm -rf "$HOME/.local/${{ matrix.zig-dir }}" "$HOME/.local/zig-0.17.1"
           tar -xJf /tmp/zig.tar.xz -C ~/.local
-          mv "$HOME/.local/${{ matrix.zig-dir }}" "$HOME/.local/zig-0.16.0"
+          mv "$HOME/.local/${{ matrix.zig-dir }}" "$HOME/.local/zig-0.17.1"
 
       - name: Add Zig to PATH
         shell: bash
-        run: echo "$HOME/.local/zig-0.16.0" >> "$GITHUB_PATH"
+        run: echo "$HOME/.local/zig-0.17.1" >> "$GITHUB_PATH"
 
       - name: Pin Zig global cache dir
         shell: bash

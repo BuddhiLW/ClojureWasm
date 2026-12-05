@@ -77,7 +77,7 @@ fn xformCall(rt: *Runtime, env: *Env, f: Value, args: []const Value, loc: Source
     const caps = captures(f);
     // [kind, operand, downstream]. take retains the existing volatile's
     // acquire/release visibility, not an unsynchronized mutable capture.
-    const kind: Kind = @enumFromInt(caps[0].asInteger());
+    const kind: Kind = @fromBackingInt(@intCast(caps[0].asInteger()));
     roots.values[0] = if (kind == .take) try volatile_cell.alloc(rt, caps[1]) else caps[1];
     return tree_walk.allocNativeFunction(rt, &.{ caps[0], roots.values[0], args[0] }, if (kind == .map) 2 else null, &stepCall);
 }
@@ -86,7 +86,7 @@ fn xformCall(rt: *Runtime, env: *Env, f: Value, args: []const Value, loc: Source
 // closures use invokeCallable's direct native dispatch [refs: O-111].
 fn stepCall(rt: *Runtime, env: *Env, f: Value, args: []const Value, loc: SourceLocation, rest_mode: tree_walk.RestMode) anyerror!Value {
     const caps = captures(f);
-    const kind: Kind = @enumFromInt(caps[0].asInteger());
+    const kind: Kind = @fromBackingInt(@intCast(caps[0].asInteger()));
     if (args.len > 2 and kind != .map)
         return error_catalog.raise(.arity_not_expected, loc, .{ .fn_name = "transducer step", .expected = 2, .got = args.len });
     var roots: Roots = .{};
@@ -132,7 +132,7 @@ fn Constructor(comptime kind: Kind) type {
             var roots: Roots = .{};
             roots.push(.nil_val, args);
             defer roots.pop();
-            return tree_walk.allocNativeFunction(rt, &.{ Value.initInteger(@intFromEnum(kind)), args[0] }, null, &xformCall);
+            return tree_walk.allocNativeFunction(rt, &.{ Value.initInteger(@backingInt(kind)), args[0] }, null, &xformCall);
         }
     };
 }

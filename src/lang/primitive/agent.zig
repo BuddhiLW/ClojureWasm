@@ -71,17 +71,17 @@ pub fn agentFn(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation
     while (i + 1 < args.len) : (i += 2) {
         const k = args[i];
         const val = args[i + 1];
-        if (@intFromEnum(k) == @intFromEnum(kw_meta)) {
+        if (@backingInt(k) == @backingInt(kw_meta)) {
             try iref.requireMetaMap(val, "agent", loc);
             agent_mod.setMeta(a, val);
-        } else if (@intFromEnum(k) == @intFromEnum(kw_validator)) {
+        } else if (@backingInt(k) == @backingInt(kw_validator)) {
             agent_mod.setValidator(a, val);
             validator = val;
-        } else if (@intFromEnum(k) == @intFromEnum(kw_error_handler)) {
+        } else if (@backingInt(k) == @backingInt(kw_error_handler)) {
             agent_mod.setErrorHandler(a, val);
             has_handler = !val.isNil();
-        } else if (@intFromEnum(k) == @intFromEnum(kw_error_mode)) {
-            explicit_mode = @intFromEnum(val) != @intFromEnum(kw_continue);
+        } else if (@backingInt(k) == @backingInt(kw_error_mode)) {
+            explicit_mode = @backingInt(val) != @backingInt(kw_continue);
         }
     }
     // clj: error-mode defaults to :continue iff an error-handler was supplied,

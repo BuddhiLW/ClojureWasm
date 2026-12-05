@@ -63,28 +63,28 @@ pub const Field = enum(u8) {
 
     /// The display name ("HourOfDay") every message and toString uses.
     pub fn display(self: Field) []const u8 {
-        return host_enum.toStringOf(.chrono_field, @intFromEnum(self));
+        return host_enum.toStringOf(.chrono_field, @backingInt(self));
     }
 
     pub fn isTimeBased(self: Field) bool {
-        return @intFromEnum(self) <= @intFromEnum(Field.ampm_of_day);
+        return @backingInt(self) <= @backingInt(Field.ampm_of_day);
     }
 
     pub fn isDateBased(self: Field) bool {
-        return @intFromEnum(self) >= @intFromEnum(Field.day_of_week) and @intFromEnum(self) <= @intFromEnum(Field.era);
+        return @backingInt(self) >= @backingInt(Field.day_of_week) and @backingInt(self) <= @backingInt(Field.era);
     }
 };
 
-pub const FIELD_COUNT = @typeInfo(Field).@"enum".fields.len;
+pub const FIELD_COUNT = @typeInfo(Field).@"enum".field_names.len;
 
 comptime {
     @setEvalBranchQuota(20_000);
     std.debug.assert(FIELD_COUNT == host_enum.count(.chrono_field));
-    for (@typeInfo(Field).@"enum".fields, 0..) |f, i| {
-        var upper: [f.name.len]u8 = undefined;
-        for (f.name, 0..) |c, j| upper[j] = std.ascii.toUpper(c);
+    for (@typeInfo(Field).@"enum".field_names, 0..) |f_name, i| {
+        var upper: [f_name.len]u8 = undefined;
+        for (f_name, 0..) |c, j| upper[j] = std.ascii.toUpper(c);
         if (!std.mem.eql(u8, &upper, host_enum.name(.chrono_field, i)))
-            @compileError("Field order drifted from the ChronoField registry at " ++ f.name);
+            @compileError("Field order drifted from the ChronoField registry at " ++ f_name);
     }
 }
 
@@ -164,7 +164,7 @@ pub const Diag = struct {
 
     pub fn fail(self: *Diag, kind: Kind, comptime fmt: []const u8, args: anytype) error{DateTime} {
         self.kind = kind;
-        self.len = if (std.fmt.bufPrint(&self.buf, fmt, args)) |s| s.len else |_| self.buf.len;
+        self.len = if (std.mem.print(&self.buf, fmt, args)) |s| s.len else |_| self.buf.len;
         return error.DateTime;
     }
 
@@ -178,9 +178,9 @@ pub const Diag = struct {
         const r = rangeOf(f);
         var rb: [64]u8 = undefined;
         const rs = if (r.smallest_max) |sm|
-            std.fmt.bufPrint(&rb, "{d} - {d}/{d}", .{ r.min, sm, r.max }) catch unreachable
+            std.mem.print(&rb, "{d} - {d}/{d}", .{ r.min, sm, r.max }) catch unreachable
         else
-            std.fmt.bufPrint(&rb, "{d} - {d}", .{ r.min, r.max }) catch unreachable;
+            std.mem.print(&rb, "{d} - {d}", .{ r.min, r.max }) catch unreachable;
         return self.fail(.value, "Invalid value for {s} (valid values {s}): {d}", .{ f.display(), rs, v });
     }
 };
@@ -203,13 +203,13 @@ pub const FieldSet = struct {
     }
 
     pub fn get(self: *const FieldSet, f: Field) ?i64 {
-        return if (self.has(f)) self.vals[@intFromEnum(f)] else null;
+        return if (self.has(f)) self.vals[@backingInt(f)] else null;
     }
 
     /// Store, returning the previous value.
     pub fn put(self: *FieldSet, f: Field, v: i64) ?i64 {
         const old = self.get(f);
-        self.vals[@intFromEnum(f)] = v;
+        self.vals[@backingInt(f)] = v;
         self.mask |= bit(f);
         return old;
     }
@@ -225,7 +225,7 @@ pub const FieldSet = struct {
     }
 
     fn bit(f: Field) u32 {
-        return @as(u32, 1) << @intCast(@intFromEnum(f));
+        return @as(u32, 1) << @intCast(@backingInt(f));
     }
 };
 
@@ -874,16 +874,16 @@ fn writeOp(out: *std.ArrayList(u8), gpa: Allocator, op: Op) Allocator.Error!void
     var b: [128]u8 = undefined;
     const s: []const u8 = switch (op) {
         .value => |v| blk: {
-            if (v.reduced_base) |base| break :blk std.fmt.bufPrint(&b, "ReducedValue({s},{d},{d},{d}-01-01)", .{ v.field.display(), v.min, v.max, base }) catch unreachable;
-            if (v.min == 1 and v.max == 19 and v.sign == .normal) break :blk std.fmt.bufPrint(&b, "Value({s})", .{v.field.display()}) catch unreachable;
-            if (v.min == v.max and v.sign == .not_negative) break :blk std.fmt.bufPrint(&b, "Value({s},{d})", .{ v.field.display(), v.min }) catch unreachable;
-            break :blk std.fmt.bufPrint(&b, "Value({s},{d},{d},{s})", .{ v.field.display(), v.min, v.max, v.sign.upper() }) catch unreachable;
+            if (v.reduced_base) |base| break :blk std.mem.print(&b, "ReducedValue({s},{d},{d},{d}-01-01)", .{ v.field.display(), v.min, v.max, base }) catch unreachable;
+            if (v.min == 1 and v.max == 19 and v.sign == .normal) break :blk std.mem.print(&b, "Value({s})", .{v.field.display()}) catch unreachable;
+            if (v.min == v.max and v.sign == .not_negative) break :blk std.mem.print(&b, "Value({s},{d})", .{ v.field.display(), v.min }) catch unreachable;
+            break :blk std.mem.print(&b, "Value({s},{d},{d},{s})", .{ v.field.display(), v.min, v.max, v.sign.upper() }) catch unreachable;
         },
-        .fraction => |fr| std.fmt.bufPrint(&b, "Fraction({s},{d},{d}{s})", .{ fr.field.display(), fr.min, fr.max, if (fr.decimal_point) ",DecimalPoint" else "" }) catch unreachable,
+        .fraction => |fr| std.mem.print(&b, "Fraction({s},{d},{d}{s})", .{ fr.field.display(), fr.min, fr.max, if (fr.decimal_point) ",DecimalPoint" else "" }) catch unreachable,
         .text => |t| if (t.style == .full)
-            std.fmt.bufPrint(&b, "Text({s})", .{t.field.display()}) catch unreachable
+            std.mem.print(&b, "Text({s})", .{t.field.display()}) catch unreachable
         else
-            std.fmt.bufPrint(&b, "Text({s},{s})", .{ t.field.display(), t.style.upper() }) catch unreachable,
+            std.mem.print(&b, "Text({s},{s})", .{ t.field.display(), t.style.upper() }) catch unreachable,
         .literal => |lit| {
             if (std.mem.eql(u8, lit, "'")) return out.appendSlice(gpa, "''");
             try out.append(gpa, '\'');
@@ -903,13 +903,13 @@ fn writeOp(out: *std.ArrayList(u8), gpa: Allocator, op: Op) Allocator.Error!void
             }
             return out.appendSlice(gpa, "')");
         },
-        .localized_offset => |st| std.fmt.bufPrint(&b, "LocalizedOffset({s})", .{st.upper()}) catch unreachable,
+        .localized_offset => |st| std.mem.print(&b, "LocalizedOffset({s})", .{st.upper()}) catch unreachable,
         .zone_id => "ZoneId()",
         .zone_region_id => "ZoneRegionId()",
         .instant => "Instant()",
         .case_sensitive => |on| if (on) "ParseCaseSensitive(true)" else "ParseCaseSensitive(false)",
         .strict => |on| if (on) "ParseStrict(true)" else "ParseStrict(false)",
-        .default_value => |d| std.fmt.bufPrint(&b, "Default({s},{d})", .{ d.field.display(), d.value }) catch unreachable,
+        .default_value => |d| std.mem.print(&b, "Default({s},{d})", .{ d.field.display(), d.value }) catch unreachable,
         .composite => |c| {
             try out.append(gpa, if (c.optional) '[' else '(');
             for (c.ops) |sub| try writeOp(out, gpa, sub);
@@ -1053,7 +1053,7 @@ fn printValue(ctx: *PrintCtx, v: ValueOp) Error!bool {
         val = if (val >= base and val < base + range) @mod(abs, range) else @mod(abs, EXCEED_POINTS[v.max]);
     }
     var db: [24]u8 = undefined;
-    const digits = std.fmt.bufPrint(&db, "{d}", .{@abs(val)}) catch unreachable;
+    const digits = std.mem.print(&db, "{d}", .{@abs(val)}) catch unreachable;
     if (digits.len > v.max)
         return ctx.diag.fail(.value, "Field {s} cannot be printed as the value {d} exceeds the maximum print width of {d}", .{ v.field.display(), val, v.max });
     if (val >= 0) {
@@ -1086,7 +1086,7 @@ fn printFraction(ctx: *PrintCtx, fr: FractionOp) Error!bool {
     if (!rangeOf(fr.field).isValid(val)) return ctx.diag.invalidValue(fr.field, val);
     const scale = fractionScale(fr.field);
     var db: [16]u8 = undefined;
-    const all = std.fmt.bufPrint(&db, "{d:0>[1]}", .{ @as(u64, @intCast(val)), scale }) catch unreachable;
+    const all = std.mem.print(&db, "{d:0>[1]}", .{ @as(u64, @intCast(val)), scale }) catch unreachable;
     var sig = all.len;
     while (sig > 0 and all[sig - 1] == '0') sig -= 1; // stripTrailingZeros
     if (sig == 0) {
@@ -1120,16 +1120,16 @@ fn printOffset(ctx: *PrintCtx, style: u8, no_offset_text: []const u8) Error!bool
     const mark = ctx.out.items.len;
     var b: [16]u8 = undefined;
     try ctx.put(if (total < 0) "-" else "+");
-    try ctx.put(std.fmt.bufPrint(&b, "{d:0>2}", .{abs_h}) catch unreachable);
+    try ctx.put(std.mem.print(&b, "{d:0>2}", .{abs_h}) catch unreachable);
     var output = abs_h;
     const colon = isColonStyle(style);
     if ((style >= 3 and style <= 8) or (style >= 9 and abs_s > 0) or (style >= 1 and abs_m > 0)) {
         if (colon) try ctx.put(":");
-        try ctx.put(std.fmt.bufPrint(&b, "{d:0>2}", .{abs_m}) catch unreachable);
+        try ctx.put(std.mem.print(&b, "{d:0>2}", .{abs_m}) catch unreachable);
         output += abs_m;
         if (style == 7 or style == 8 or (style >= 5 and abs_s > 0)) {
             if (colon) try ctx.put(":");
-            try ctx.put(std.fmt.bufPrint(&b, "{d:0>2}", .{abs_s}) catch unreachable);
+            try ctx.put(std.mem.print(&b, "{d:0>2}", .{abs_s}) catch unreachable);
             output += abs_s;
         }
     }
@@ -1150,13 +1150,13 @@ fn printLocalizedOffset(ctx: *PrintCtx, style: TextStyle) Error!bool {
     var b: [16]u8 = undefined;
     try ctx.put(if (total < 0) "-" else "+");
     if (style == .full) {
-        try ctx.put(std.fmt.bufPrint(&b, "{d:0>2}:{d:0>2}", .{ abs_h, abs_m }) catch unreachable);
-        if (abs_s != 0) try ctx.put(std.fmt.bufPrint(&b, ":{d:0>2}", .{abs_s}) catch unreachable);
+        try ctx.put(std.mem.print(&b, "{d:0>2}:{d:0>2}", .{ abs_h, abs_m }) catch unreachable);
+        if (abs_s != 0) try ctx.put(std.mem.print(&b, ":{d:0>2}", .{abs_s}) catch unreachable);
     } else {
-        try ctx.put(std.fmt.bufPrint(&b, "{d}", .{abs_h}) catch unreachable);
+        try ctx.put(std.mem.print(&b, "{d}", .{abs_h}) catch unreachable);
         if (abs_m != 0 or abs_s != 0) {
-            try ctx.put(std.fmt.bufPrint(&b, ":{d:0>2}", .{abs_m}) catch unreachable);
-            if (abs_s != 0) try ctx.put(std.fmt.bufPrint(&b, ":{d:0>2}", .{abs_s}) catch unreachable);
+            try ctx.put(std.mem.print(&b, ":{d:0>2}", .{abs_m}) catch unreachable);
+            if (abs_s != 0) try ctx.put(std.mem.print(&b, ":{d:0>2}", .{abs_s}) catch unreachable);
         }
     }
     return true;
@@ -1170,9 +1170,9 @@ pub fn temporalText(buf: []u8, t: *const Temporal) []const u8 {
         const ds = instant.formatLocalDate(&db, ed);
         if (t.time) |nod| {
             var tb: [24]u8 = undefined;
-            return std.fmt.bufPrint(buf, "{s}T{s}", .{ ds, instant.formatLocalTime(&tb, nod) }) catch buf[0..0];
+            return std.mem.print(buf, "{s}T{s}", .{ ds, instant.formatLocalTime(&tb, nod) }) catch buf[0..0];
         }
-        return std.fmt.bufPrint(buf, "{s}", .{ds}) catch buf[0..0]; // ds lives in db, not buf
+        return std.mem.print(buf, "{s}", .{ds}) catch buf[0..0]; // ds lives in db, not buf
     }
     if (t.time) |nod| return instant.formatLocalTime(buf, nod);
     if (t.instant_secs) |s| return instant.formatIsoInstant(buf, s * 1000, t.instant_nanos);
@@ -1562,7 +1562,7 @@ fn parseLocalizedOffset(ctx: *ParseCtx, style: TextStyle, position: usize) error
 fn parseZone(ctx: *ParseCtx, position: usize) error{DateTime}!i64 {
     const text = ctx.text;
     var end = position;
-    while (end < text.len and (std.ascii.isAlphanumeric(text[end]) or std.mem.indexOfScalar(u8, "~/._+-:", text[end]) != null)) end += 1;
+    while (end < text.len and (std.ascii.isAlphanumeric(text[end]) or std.mem.findScalar(u8, "~/._+-:", text[end]) != null)) end += 1;
     var len = end - position;
     while (len > 0) : (len -= 1) {
         var d: zone_offset.Diag = .{};
@@ -1843,7 +1843,7 @@ pub const Parsed = struct {
         }
         // Validate the time-based fields left over.
         for (0..FIELD_COUNT) |i| {
-            const fld: Field = @enumFromInt(i);
+            const fld: Field = @fromBackingInt(@intCast(i));
             if (!fld.isTimeBased()) continue;
             if (f.get(fld)) |v| _ = try checkValid(fld, v, diag);
         }
@@ -1865,7 +1865,7 @@ pub const Parsed = struct {
         if (self.date == null and self.time == null) return;
         const view: Temporal = .{ .date = self.date, .time = self.time };
         for (0..FIELD_COUNT) |i| {
-            const fld: Field = @enumFromInt(i);
+            const fld: Field = @fromBackingInt(@intCast(i));
             const v2 = self.fields.get(fld) orelse continue;
             const v1 = view.getField(fld) orelse continue;
             if (v1 != v2) {
@@ -1903,11 +1903,11 @@ pub const Parsed = struct {
         try out.append(gpa, '{');
         var first = true;
         for (0..FIELD_COUNT) |i| {
-            const fld: Field = @enumFromInt(i);
+            const fld: Field = @fromBackingInt(@intCast(i));
             const v = self.fields.get(fld) orelse continue;
             if (!first) try out.appendSlice(gpa, ", ");
             first = false;
-            try out.appendSlice(gpa, std.fmt.bufPrint(&b, "{s}={d}", .{ fld.display(), v }) catch unreachable);
+            try out.appendSlice(gpa, std.mem.print(&b, "{s}={d}", .{ fld.display(), v }) catch unreachable);
         }
         try out.appendSlice(gpa, "},ISO");
         if (self.zone) |z| {

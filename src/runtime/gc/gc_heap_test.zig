@@ -163,7 +163,7 @@ test "GcHeap.alloc returned pointer aliases the live-list HeapHeader" {
     const rec = gc.allocations.items[0];
     const hdr_via_cast: *HeapHeader = @ptrCast(c);
     try testing.expectEqual(rec.header, hdr_via_cast);
-    try testing.expectEqual(@as(u8, @intFromEnum(value_mod.HeapTag.list)), rec.header.tag);
+    try testing.expectEqual(@as(u8, @backingInt(value_mod.HeapTag.list)), rec.header.tag);
     try testing.expectEqual(@sizeOf(Cell), rec.allocation.size);
 }
 

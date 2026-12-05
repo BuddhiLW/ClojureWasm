@@ -35,7 +35,7 @@ const mark_sweep = @import("../../gc/mark_sweep.zig");
 const gc_heap_mod = @import("../../gc/gc_heap.zig");
 
 fn mapOf(recv: Value) Value {
-    return @enumFromInt(host_instance.asHostInstance(recv).state[0]);
+    return @fromBackingInt(host_instance.asHostInstance(recv).state[0]);
 }
 /// Print hook (D-468): a java.util.HashMap prints by content like clj (`{:a 1}`)
 /// — its backing native map IS the printable Value.
@@ -45,7 +45,7 @@ fn printContent(rt: *Runtime, recv: Value) anyerror!Value {
 }
 
 fn setMap(recv: Value, m: Value) void {
-    host_instance.setState(recv, 0, @intFromEnum(m));
+    host_instance.setState(recv, 0, @backingInt(m));
 }
 
 var hm_descriptor: ?*const type_descriptor.TypeDescriptor = null;
@@ -73,7 +73,7 @@ fn initHashMap(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation
         }
     }
     const td = hm_descriptor orelse return error.NoVTable;
-    return host_instance.alloc(rt, td, .{ @intFromEnum(initial), 0, 0, 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(initial), 0, 0, 0 });
 }
 
 /// `(.put hm k v)` — associate `k`→`v`, returning the PREVIOUS value for `k`
@@ -245,7 +245,7 @@ fn countImpl(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) 
 /// GC-ROOT: §H — a moving GC must RELOCATE state[0] [ref: .dev/gc_rooting.md §H].
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
-    const m: Value = @enumFromInt(state[0]);
+    const m: Value = @fromBackingInt(state[0]);
     if (m.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
 }
 

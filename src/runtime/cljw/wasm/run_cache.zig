@@ -196,7 +196,7 @@ test "run_cache: a miss compiles once, a hit reuses it, a changed file misses, c
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
     try tmp.dir.writeFile(io, .{ .sub_path = "m.wasm", .data = &exit42_wasm });
-    const path = try std.fmt.allocPrint(alloc, ".zig-cache/tmp/{s}/m.wasm", .{tmp.sub_path});
+    const path = try alloc.print(".zig-cache/tmp/{s}/m.wasm", .{tmp.sub_path});
     defer alloc.free(path);
     _ = clear();
 
@@ -239,9 +239,9 @@ test "run_cache: past capacity the least recently used idle module is freed" {
     var paths: [capacity + 1][]u8 = undefined;
     for (&paths, 0..) |*p, i| {
         var name_buf: [16]u8 = undefined;
-        const name = try std.fmt.bufPrint(&name_buf, "m{d}.wasm", .{i});
+        const name = try std.mem.print(&name_buf, "m{d}.wasm", .{i});
         try tmp.dir.writeFile(io, .{ .sub_path = name, .data = &exit42_wasm });
-        p.* = try std.fmt.allocPrint(alloc, ".zig-cache/tmp/{s}/{s}", .{ tmp.sub_path, name });
+        p.* = try alloc.print(".zig-cache/tmp/{s}/{s}", .{ tmp.sub_path, name });
         const probe = try lookup(io, p.*);
         (try insert(alloc, p.*, probe.stat, &exit42_wasm)).release();
     }

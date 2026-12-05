@@ -783,34 +783,34 @@ pub const BytecodeChunk = struct {
 };
 
 test "opcode enum tags are stable u8 values" {
-    try std.testing.expectEqual(@as(u8, 0x00), @intFromEnum(Opcode.op_const));
-    try std.testing.expectEqual(@as(u8, 0x01), @intFromEnum(Opcode.op_load_local));
-    try std.testing.expectEqual(@as(u8, 0x02), @intFromEnum(Opcode.op_store_local));
-    try std.testing.expectEqual(@as(u8, 0x03), @intFromEnum(Opcode.op_def));
-    try std.testing.expectEqual(@as(u8, 0x04), @intFromEnum(Opcode.op_get_var));
-    try std.testing.expectEqual(@as(u8, 0x05), @intFromEnum(Opcode.op_jump));
-    try std.testing.expectEqual(@as(u8, 0x06), @intFromEnum(Opcode.op_jump_if_false));
-    try std.testing.expectEqual(@as(u8, 0x07), @intFromEnum(Opcode.op_call));
-    try std.testing.expectEqual(@as(u8, 0x08), @intFromEnum(Opcode.op_ret));
-    try std.testing.expectEqual(@as(u8, 0x09), @intFromEnum(Opcode.op_pop));
-    try std.testing.expectEqual(@as(u8, 0x0A), @intFromEnum(Opcode.op_dup));
-    try std.testing.expectEqual(@as(u8, 0x0B), @intFromEnum(Opcode.op_throw));
-    try std.testing.expectEqual(@as(u8, 0x0C), @intFromEnum(Opcode.op_make_fn));
-    try std.testing.expectEqual(@as(u8, 0x0D), @intFromEnum(Opcode.op_recur));
-    try std.testing.expectEqual(@as(u8, 0x0E), @intFromEnum(Opcode.op_invoke_builtin));
-    try std.testing.expectEqual(@as(u8, 0x0F), @intFromEnum(Opcode.op_push_handler));
-    try std.testing.expectEqual(@as(u8, 0x10), @intFromEnum(Opcode.op_pop_handler));
-    try std.testing.expectEqual(@as(u8, 0x11), @intFromEnum(Opcode.op_match_class));
-    try std.testing.expectEqual(@as(u8, 0x12), @intFromEnum(Opcode.op_in_ns));
-    try std.testing.expectEqual(@as(u8, 0x13), @intFromEnum(Opcode.op_vector_literal));
-    try std.testing.expectEqual(@as(u8, 0x14), @intFromEnum(Opcode.op_map_literal));
-    try std.testing.expectEqual(@as(u8, 0x15), @intFromEnum(Opcode.op_set_literal));
-    try std.testing.expectEqual(@as(u8, 0x16), @intFromEnum(Opcode.op_require));
-    try std.testing.expectEqual(@as(u8, 0x17), @intFromEnum(Opcode.op_ns_with_refer_clojure));
-    try std.testing.expectEqual(@as(u8, 0x19), @intFromEnum(Opcode.op_ctor_call));
-    try std.testing.expectEqual(@as(u8, 0x1A), @intFromEnum(Opcode.op_method_call));
-    try std.testing.expectEqual(@as(u8, 0x1B), @intFromEnum(Opcode.op_require_with_libspec));
-    try std.testing.expectEqual(@as(u8, 0x1E), @intFromEnum(Opcode.op_static_method_call));
+    try std.testing.expectEqual(@as(u8, 0x00), @backingInt(Opcode.op_const));
+    try std.testing.expectEqual(@as(u8, 0x01), @backingInt(Opcode.op_load_local));
+    try std.testing.expectEqual(@as(u8, 0x02), @backingInt(Opcode.op_store_local));
+    try std.testing.expectEqual(@as(u8, 0x03), @backingInt(Opcode.op_def));
+    try std.testing.expectEqual(@as(u8, 0x04), @backingInt(Opcode.op_get_var));
+    try std.testing.expectEqual(@as(u8, 0x05), @backingInt(Opcode.op_jump));
+    try std.testing.expectEqual(@as(u8, 0x06), @backingInt(Opcode.op_jump_if_false));
+    try std.testing.expectEqual(@as(u8, 0x07), @backingInt(Opcode.op_call));
+    try std.testing.expectEqual(@as(u8, 0x08), @backingInt(Opcode.op_ret));
+    try std.testing.expectEqual(@as(u8, 0x09), @backingInt(Opcode.op_pop));
+    try std.testing.expectEqual(@as(u8, 0x0A), @backingInt(Opcode.op_dup));
+    try std.testing.expectEqual(@as(u8, 0x0B), @backingInt(Opcode.op_throw));
+    try std.testing.expectEqual(@as(u8, 0x0C), @backingInt(Opcode.op_make_fn));
+    try std.testing.expectEqual(@as(u8, 0x0D), @backingInt(Opcode.op_recur));
+    try std.testing.expectEqual(@as(u8, 0x0E), @backingInt(Opcode.op_invoke_builtin));
+    try std.testing.expectEqual(@as(u8, 0x0F), @backingInt(Opcode.op_push_handler));
+    try std.testing.expectEqual(@as(u8, 0x10), @backingInt(Opcode.op_pop_handler));
+    try std.testing.expectEqual(@as(u8, 0x11), @backingInt(Opcode.op_match_class));
+    try std.testing.expectEqual(@as(u8, 0x12), @backingInt(Opcode.op_in_ns));
+    try std.testing.expectEqual(@as(u8, 0x13), @backingInt(Opcode.op_vector_literal));
+    try std.testing.expectEqual(@as(u8, 0x14), @backingInt(Opcode.op_map_literal));
+    try std.testing.expectEqual(@as(u8, 0x15), @backingInt(Opcode.op_set_literal));
+    try std.testing.expectEqual(@as(u8, 0x16), @backingInt(Opcode.op_require));
+    try std.testing.expectEqual(@as(u8, 0x17), @backingInt(Opcode.op_ns_with_refer_clojure));
+    try std.testing.expectEqual(@as(u8, 0x19), @backingInt(Opcode.op_ctor_call));
+    try std.testing.expectEqual(@as(u8, 0x1A), @backingInt(Opcode.op_method_call));
+    try std.testing.expectEqual(@as(u8, 0x1B), @backingInt(Opcode.op_require_with_libspec));
+    try std.testing.expectEqual(@as(u8, 0x1E), @backingInt(Opcode.op_static_method_call));
 }
 
 test "Instruction carries opcode and u16 operand" {

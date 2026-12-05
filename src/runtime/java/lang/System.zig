@@ -277,7 +277,7 @@ fn identityHashCode(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLoc
     _ = env;
     try error_catalog.checkArity("java.lang.System/identityHashCode", args, 1, loc);
     if (args[0].isNil()) return Value.initInteger(0);
-    const bits: u64 = @intFromEnum(args[0]);
+    const bits: u64 = @backingInt(args[0]);
     const folded: u32 = @truncate(bits ^ (bits >> 32));
     return Value.initInteger(@as(i64, folded & 0x7fff_ffff));
 }

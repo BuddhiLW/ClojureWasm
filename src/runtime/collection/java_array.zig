@@ -73,17 +73,6 @@ pub const Kind = enum(u8) {
             .double => f64,
         };
     }
-
-    /// The value a fresh slot holds (clj's per-type default).
-    fn default(k: Kind) Value {
-        return switch (k) {
-            .object => .nil_val,
-            .boolean => .false_val,
-            .char => Value.initChar(0),
-            .float, .double => Value.initFloat(0),
-            else => Value.initInteger(0),
-        };
-    }
 };
 
 const ALIGN = std.mem.Alignment.fromByteUnits(8);
@@ -216,7 +205,7 @@ pub fn peek(a: *const JavaArray, i: usize) ?Value {
 fn widenF32(f: f32) f64 {
     if (!std.math.isFinite(f)) return f;
     var buf: [64]u8 = undefined;
-    const s = std.fmt.bufPrint(&buf, "{e}", .{f}) catch return f;
+    const s = std.mem.print(&buf, "{e}", .{f}) catch return f;
     return std.fmt.parseFloat(f64, s) catch f;
 }
 
@@ -315,7 +304,7 @@ pub fn store(a: *const JavaArray, i: usize, v: Value, mode: Coerce, fn_name: []c
             const x = integerOf(v, mode) orelse return mismatch(a, v, fn_name, loc);
             const T = k.Elem();
             a.slice(k)[i] = std.math.cast(T, x) orelse switch (mode) {
-                .convert => @bitCast(@as(std.meta.Int(.unsigned, @bitSizeOf(T)), @truncate(@as(u64, @bitCast(x))))),
+                .convert => @bitCast(@as(@Int(.unsigned, @bitSizeOf(T)), @truncate(@as(u64, @bitCast(x))))),
                 .strict => return error_catalog.raise(.arg_value_invalid, loc, .{
                     .fn_name = fn_name,
                     .expected = "a value in range for a " ++ @tagName(k) ++ " array",

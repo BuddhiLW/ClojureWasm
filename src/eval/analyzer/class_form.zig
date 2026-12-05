@@ -51,16 +51,16 @@ pub fn classValueToForm(
     const fqcn = td.fqcn orelse
         return error_catalog.raise(.macro_return_class_unnamed, call_loc, .{ .name = "#<type>" });
 
-    var cands: [2 + PACKAGES.len]?[]const u8 = .{null} ** (2 + PACKAGES.len);
+    var cands: [2 + PACKAGES.len]?[]const u8 = @splat(null);
     if (td.defining_ns) |dns| {
         if (td.kind == .deftype or td.kind == .defrecord)
-            cands[0] = try std.fmt.allocPrint(arena, "{s}.{s}", .{ dns, fqcn });
+            cands[0] = try arena.print("{s}.{s}", .{ dns, fqcn });
     }
     if (std.mem.findScalar(u8, fqcn, '.') != null) {
         cands[1] = fqcn;
     } else {
         inline for (PACKAGES, 0..) |pkg, i| {
-            cands[1 + i] = try std.fmt.allocPrint(arena, "{s}{s}", .{ pkg, fqcn });
+            cands[1 + i] = try arena.print("{s}{s}", .{ pkg, fqcn });
         }
         cands[1 + PACKAGES.len] = fqcn;
     }

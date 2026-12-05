@@ -287,7 +287,7 @@ pub fn forEachStaticMember(rt_ptr: anytype, context_ns: ?*Namespace, class_head:
 pub fn forEachKeyword(rt_ptr: anytype, allocator: std.mem.Allocator, prefix_after_colon: []const u8, ctx: anytype, comptime cb: fn (@TypeOf(ctx), Candidate) bool) void {
     for (rt_ptr.keywords.table.keys()) |key| {
         if (!std.mem.startsWith(u8, key, prefix_after_colon)) continue;
-        const text = std.fmt.allocPrint(allocator, ":{s}", .{key}) catch return;
+        const text = allocator.print(":{s}", .{key}) catch return;
         if (!cb(ctx, .{ .name = text, .ns = null, .kind = .keyword })) return;
     }
 }

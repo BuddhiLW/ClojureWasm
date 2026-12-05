@@ -75,11 +75,11 @@ fn stateOf(recv: Value) *MutState {
 }
 
 fn inputOf(recv: Value) []const u8 {
-    return string_collection.asString(@enumFromInt(host_instance.asHostInstance(recv).state[1]));
+    return string_collection.asString(@fromBackingInt(host_instance.asHostInstance(recv).state[1]));
 }
 
 fn programOf(recv: Value) *const compile_mod.Program {
-    return regex_value.asRegex(@enumFromInt(host_instance.asHostInstance(recv).state[0])).program;
+    return regex_value.asRegex(@fromBackingInt(host_instance.asHostInstance(recv).state[0])).program;
 }
 
 /// Mint a Matcher over `re` + `s`. Called from Pattern's `matcher` instance
@@ -94,7 +94,7 @@ pub fn fromPattern(rt: *Runtime, re: Value, s: Value, loc: SourceLocation) anyer
     errdefer rt.gc.infra.destroy(ms);
     ms.* = .{};
     const td = matcher_descriptor orelse return error.NoVTable;
-    return host_instance.alloc(rt, td, .{ @intFromEnum(re), @intFromEnum(s), @intFromPtr(ms), 0 });
+    return host_instance.alloc(rt, td, .{ @backingInt(re), @backingInt(s), @intFromPtr(ms), 0 });
 }
 
 /// Where the find after a successful match resumes: match end, plus one
@@ -267,7 +267,7 @@ fn nthImpl(rt: *Runtime, env: *Env, args: []const Value, loc: SourceLocation) an
 fn traceState(gc_ptr: *anyopaque, state: *[host_instance.STATE_WORDS]u64) void {
     const gc: *gc_heap_mod.GcHeap = @ptrCast(@alignCast(gc_ptr));
     inline for (.{ 0, 1 }) |i| {
-        const v: Value = @enumFromInt(state[i]);
+        const v: Value = @fromBackingInt(state[i]);
         if (v.heapHeader()) |hdr| mark_sweep.mark(gc, hdr);
     }
 }
